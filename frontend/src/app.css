@@ -1,0 +1,474 @@
+@import 'tailwindcss';
+
+/*
+ * MedFlux design tokens — Clinical Precision × restrained Tactile Brutalism.
+ * Ivory surfaces, slate ink, muted sage accents, crisp hairline borders and a single,
+ * deliberate 2px offset for things you can press. Risk colours are validated as an ordered set
+ * (CRITICAL → LOW) on the panel surface; they always travel with an icon and a label.
+ */
+@theme {
+	--font-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+	--font-mono: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
+	--color-canvas: #f4f2ec;
+	--color-panel: #fcfbf7;
+	--color-sunken: #efede6;
+	--color-line: #dcd8cc;
+	--color-line-strong: #b9b4a6;
+	--color-ink: #1b2328;
+	--color-ink-2: #56616a;
+	--color-ink-3: #636d75;
+
+	--color-sage-50: #f0f4ef;
+	--color-sage-100: #e3ebe3;
+	--color-sage-300: #b7c9b9;
+	--color-sage-500: #5e7a68;
+	--color-sage-700: #3f5a49;
+	--color-sage-900: #263a2e;
+
+	--color-risk-critical: #b71727;
+	--color-risk-high: #d16d23;
+	--color-risk-medium: #d7b022;
+	--color-risk-low: #448247;
+	--color-risk-critical-wash: #f7e4e4;
+	--color-risk-high-wash: #fbeadc;
+	--color-risk-medium-wash: #f8f0d2;
+	--color-risk-low-wash: #e5efe4;
+	--color-risk-critical-ink: #7a1520;
+	--color-risk-high-ink: #8a4513;
+	--color-risk-medium-ink: #6b5207;
+	--color-risk-low-ink: #2f5f37;
+
+	--color-info: #2370cd;
+	--color-info-wash: #e3eefb;
+
+	--shadow-panel: 0 1px 0 0 rgb(27 35 40 / 0.05);
+	--shadow-press: 2px 2px 0 0 var(--color-ink);
+	--shadow-float: 0 12px 32px -12px rgb(27 35 40 / 0.28), 0 2px 6px -2px rgb(27 35 40 / 0.12);
+
+	--radius-panel: 6px;
+}
+
+@layer base {
+	html {
+		color-scheme: light;
+		background: var(--color-canvas);
+		color: var(--color-ink);
+		font-family: var(--font-sans);
+		font-size: 14px;
+		line-height: 1.45;
+		-webkit-font-smoothing: antialiased;
+		text-rendering: optimizeLegibility;
+	}
+	body {
+		min-height: 100vh;
+	}
+	:focus-visible {
+		outline: 2px solid var(--color-sage-700);
+		outline-offset: 2px;
+	}
+	::selection {
+		background: var(--color-sage-100);
+	}
+	h1,
+	h2,
+	h3 {
+		letter-spacing: -0.01em;
+	}
+	@media (prefers-reduced-motion: reduce) {
+		*,
+		*::before,
+		*::after {
+			transition-duration: 0.01ms !important;
+			animation-duration: 0.01ms !important;
+		}
+	}
+}
+
+@layer components {
+	/* --- Panels ---------------------------------------------------------------------------- */
+	.panel {
+		background: var(--color-panel);
+		border: 1px solid var(--color-line);
+		border-radius: var(--radius-panel);
+		box-shadow: var(--shadow-panel);
+	}
+	.panel-head {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding: 0.75rem 1rem;
+		border-bottom: 1px solid var(--color-line);
+	}
+	.panel-title {
+		font-size: 0.8125rem;
+		font-weight: 650;
+		letter-spacing: 0.01em;
+		text-transform: uppercase;
+		color: var(--color-ink);
+	}
+	.panel-sub {
+		font-size: 0.8125rem;
+		color: var(--color-ink-2);
+	}
+	.panel-body {
+		padding: 1rem;
+	}
+	.well {
+		background: var(--color-sunken);
+		border: 1px solid var(--color-line);
+		border-radius: 4px;
+	}
+
+	/* --- Buttons --------------------------------------------------------------------------- */
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.4rem;
+		height: 2.125rem;
+		padding: 0 0.85rem;
+		border: 1px solid var(--color-ink);
+		border-radius: 4px;
+		background: var(--color-panel);
+		color: var(--color-ink);
+		font-weight: 600;
+		font-size: 0.8125rem;
+		white-space: nowrap;
+		box-shadow: var(--shadow-press);
+		transition:
+			transform 80ms ease,
+			box-shadow 80ms ease,
+			background-color 120ms ease;
+		cursor: pointer;
+	}
+	.btn:hover {
+		background: var(--color-sunken);
+	}
+	.btn:active:not(:disabled) {
+		transform: translate(2px, 2px);
+		box-shadow: 0 0 0 0 var(--color-ink);
+	}
+	.btn:disabled {
+		cursor: not-allowed;
+		opacity: 0.5;
+		box-shadow: none;
+	}
+	.btn-primary {
+		background: var(--color-sage-900);
+		border-color: var(--color-sage-900);
+		color: var(--color-panel);
+	}
+	.btn-primary:hover {
+		background: var(--color-sage-700);
+	}
+	.btn-danger {
+		background: var(--color-risk-critical);
+		border-color: var(--color-risk-critical-ink);
+		color: #fff;
+		box-shadow: 2px 2px 0 0 var(--color-risk-critical-ink);
+	}
+	.btn-danger:hover {
+		background: var(--color-risk-critical-ink);
+	}
+	.btn-ghost {
+		border-color: transparent;
+		background: transparent;
+		box-shadow: none;
+		color: var(--color-ink-2);
+	}
+	.btn-ghost:hover {
+		background: var(--color-sunken);
+		color: var(--color-ink);
+	}
+	.btn-ghost:active:not(:disabled) {
+		transform: none;
+	}
+	.btn-sm {
+		height: 1.75rem;
+		padding: 0 0.6rem;
+		font-size: 0.75rem;
+	}
+	.link {
+		color: var(--color-sage-700);
+		font-weight: 600;
+		text-decoration: underline;
+		text-decoration-color: var(--color-sage-300);
+		text-underline-offset: 3px;
+	}
+	.link:hover {
+		text-decoration-color: currentColor;
+	}
+
+	/* --- Forms ----------------------------------------------------------------------------- */
+	.field {
+		display: flex;
+		flex-direction: column;
+		gap: 0.3rem;
+	}
+	.label {
+		font-size: 0.75rem;
+		font-weight: 600;
+		color: var(--color-ink-2);
+	}
+	.hint {
+		font-size: 0.75rem;
+		color: var(--color-ink-3);
+	}
+	.input,
+	.select-native,
+	.textarea {
+		width: 100%;
+		height: 2.125rem;
+		padding: 0 0.6rem;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 4px;
+		background: #fff;
+		color: var(--color-ink);
+		font-size: 0.8125rem;
+	}
+	.textarea {
+		height: auto;
+		min-height: 4.5rem;
+		padding: 0.5rem 0.6rem;
+		resize: vertical;
+	}
+	.input:focus,
+	.select-native:focus,
+	.textarea:focus {
+		outline: 2px solid var(--color-sage-500);
+		outline-offset: 0;
+		border-color: var(--color-sage-700);
+	}
+	.input[aria-invalid='true'] {
+		border-color: var(--color-risk-critical);
+	}
+	.check {
+		accent-color: var(--color-sage-700);
+		width: 0.95rem;
+		height: 0.95rem;
+	}
+
+	/* --- Tables ---------------------------------------------------------------------------- */
+	.table-wrap {
+		overflow-x: auto;
+	}
+	.table {
+		width: 100%;
+		border-collapse: separate;
+		border-spacing: 0;
+		font-size: 0.8125rem;
+	}
+	.table th {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		background: var(--color-sunken);
+		color: var(--color-ink-2);
+		font-size: 0.6875rem;
+		font-weight: 650;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+		text-align: left;
+		padding: 0.5rem 0.75rem;
+		border-bottom: 1px solid var(--color-line);
+		white-space: nowrap;
+	}
+	.table td {
+		padding: 0.55rem 0.75rem;
+		border-bottom: 1px solid var(--color-line);
+		vertical-align: middle;
+	}
+	.table tbody tr:last-child td {
+		border-bottom: 0;
+	}
+	.table tbody tr.row-link {
+		cursor: pointer;
+	}
+	.table tbody tr.row-link:hover td,
+	.table tbody tr.row-active td {
+		background: var(--color-sage-50);
+	}
+	.table .num {
+		text-align: right;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+	.table .muted {
+		color: var(--color-ink-2);
+	}
+
+	/* --- Small elements ------------------------------------------------------------------- */
+	.chip {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3rem;
+		height: 1.375rem;
+		padding: 0 0.45rem;
+		border: 1px solid var(--color-line);
+		border-radius: 3px;
+		background: var(--color-panel);
+		color: var(--color-ink-2);
+		font-size: 0.6875rem;
+		font-weight: 600;
+		letter-spacing: 0.02em;
+		white-space: nowrap;
+	}
+	.code {
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		color: var(--color-ink-2);
+	}
+	.eyebrow {
+		font-size: 0.6875rem;
+		font-weight: 650;
+		letter-spacing: 0.08em;
+		text-transform: uppercase;
+		color: var(--color-ink-3);
+	}
+	.tnum {
+		font-variant-numeric: tabular-nums;
+	}
+	.formula {
+		font-family: var(--font-mono);
+		font-size: 0.75rem;
+		color: var(--color-ink-2);
+		background: var(--color-sunken);
+		border: 1px solid var(--color-line);
+		border-radius: 3px;
+		padding: 0.35rem 0.5rem;
+	}
+	.divider {
+		border-top: 1px solid var(--color-line);
+	}
+	.refreshing {
+		opacity: 0.55;
+		transition: opacity 120ms ease;
+	}
+
+	/* --- Floating surfaces (the only place glass is used) ---------------------------------- */
+	.floating {
+		background: rgb(252 251 247 / 0.94);
+		backdrop-filter: blur(10px) saturate(1.1);
+		border: 1px solid var(--color-line-strong);
+		border-radius: 6px;
+		box-shadow: var(--shadow-float);
+	}
+	.backdrop {
+		position: fixed;
+		inset: 0;
+		z-index: 40;
+		background: rgb(27 35 40 / 0.32);
+	}
+	.dialog-positioner {
+		position: fixed;
+		inset: 0;
+		z-index: 50;
+		display: flex;
+		align-items: flex-start;
+		justify-content: center;
+		padding: 6vh 1rem 1rem;
+		overflow-y: auto;
+	}
+	.drawer-positioner {
+		position: fixed;
+		inset: 0 0 0 auto;
+		z-index: 50;
+		display: flex;
+		width: min(760px, 100vw);
+	}
+
+	/* --- Ark UI select / combobox ----------------------------------------------------------- */
+	.select-trigger {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		width: 100%;
+		height: 2.125rem;
+		padding: 0 0.6rem;
+		border: 1px solid var(--color-line-strong);
+		border-radius: 4px;
+		background: #fff;
+		font-size: 0.8125rem;
+		text-align: left;
+	}
+	.select-trigger[data-placeholder-shown] {
+		color: var(--color-ink-3);
+	}
+	.select-trigger:focus-visible {
+		outline: 2px solid var(--color-sage-500);
+		outline-offset: 0;
+	}
+	.select-content {
+		z-index: 60;
+		max-height: 18rem;
+		overflow-y: auto;
+		padding: 0.25rem;
+	}
+	.select-content:focus-visible {
+		outline: none;
+	}
+	.select-item {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem;
+		padding: 0.4rem 0.55rem;
+		border-radius: 3px;
+		font-size: 0.8125rem;
+		cursor: pointer;
+	}
+	.select-item[data-highlighted] {
+		background: var(--color-sage-50);
+	}
+	.select-item[data-state='checked'] {
+		font-weight: 600;
+	}
+	.select-item[data-disabled] {
+		opacity: 0.45;
+		cursor: not-allowed;
+	}
+
+	/* --- Ark UI tabs ------------------------------------------------------------------------ */
+	.tab-list {
+		display: flex;
+		gap: 0.25rem;
+		box-shadow: inset 0 -1px 0 var(--color-line);
+		overflow-x: auto;
+		overflow-y: hidden;
+		scrollbar-width: thin;
+	}
+	.tab-trigger {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4rem;
+		padding: 0.55rem 0.75rem;
+		color: var(--color-ink-2);
+		font-size: 0.8125rem;
+		font-weight: 600;
+		white-space: nowrap;
+	}
+	.tab-trigger:hover {
+		color: var(--color-ink);
+	}
+	.tab-trigger[data-selected] {
+		color: var(--color-ink);
+		box-shadow: inset 0 -2px 0 var(--color-ink);
+	}
+	.tab-trigger:focus-visible {
+		outline: 2px solid var(--color-sage-500);
+		outline-offset: -2px;
+	}
+	.tab-count {
+		display: inline-flex;
+		min-width: 1.25rem;
+		justify-content: center;
+		padding: 0 0.3rem;
+		border-radius: 999px;
+		background: var(--color-sunken);
+		font-size: 0.6875rem;
+		font-variant-numeric: tabular-nums;
+	}
+}

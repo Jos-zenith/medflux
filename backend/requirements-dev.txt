@@ -1,0 +1,4 @@
+-r requirements.txt
+pytest>=8.2
+# Embedded PostgreSQL for local development and tests on machines without a PostgreSQL install.
+pgserver>=0.1.4
