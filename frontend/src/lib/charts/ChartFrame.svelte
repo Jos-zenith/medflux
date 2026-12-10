@@ -85,7 +85,7 @@
 					<thead>
 						<tr>
 							{#each columns as column (column.key)}
-								<th class:num={column.numeric}>{column.label}</th>
+								<th scope="col" class:num={column.numeric}>{column.label}</th>
 							{/each}
 						</tr>
 					</thead>

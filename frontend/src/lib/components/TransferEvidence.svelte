@@ -84,12 +84,12 @@
 				<table class="table">
 					<thead>
 						<tr>
-							<th></th>
-							<th colspan="2">Recipient · {recipientName}</th>
-							<th colspan="2">Donor · {donorName}</th>
+							<th scope="col"></th>
+							<th scope="col" colspan="2">Recipient · {recipientName}</th>
+							<th scope="col" colspan="2">Donor · {donorName}</th>
 						</tr>
 						<tr>
-							<th></th><th>Before</th><th>After</th><th>Before</th><th>After</th>
+							<th scope="col"></th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Before</th><th scope="col">After</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -140,7 +140,7 @@
 			{#if c.allocations.length}
 				<div class="table-wrap rounded border border-line">
 					<table class="table">
-						<thead><tr><th>Batch</th><th class="num">Expires</th><th class="num">Units</th><th class="num">Would expire at donor</th></tr></thead>
+						<thead><tr><th scope="col">Batch</th><th scope="col" class="num">Expires</th><th scope="col" class="num">Units</th><th scope="col" class="num">Would expire at donor</th></tr></thead>
 						<tbody>
 							{#each c.allocations as a (a.batch_id)}
 								<tr>

@@ -155,7 +155,7 @@
 			<h3 class="panel-title mb-2">Risk history</h3>
 			{#if detail.history.length}
 				<table class="table">
-					<thead><tr><th>Run</th><th>Trigger</th><th>Risk</th><th class="num">Stock-out in</th></tr></thead>
+					<thead><tr><th scope="col">Run</th><th scope="col">Trigger</th><th scope="col">Risk</th><th scope="col" class="num">Stock-out in</th></tr></thead>
 					<tbody>
 						{#each detail.history.slice(0, 8) as h (h.run_id)}
 							<tr>

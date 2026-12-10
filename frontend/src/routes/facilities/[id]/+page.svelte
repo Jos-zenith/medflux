@@ -103,14 +103,14 @@
 					<table class="table">
 						<thead>
 							<tr>
-								<th>Medicine</th>
-								<th>Risk</th>
-								<th class="num">Stock-out in</th>
-								<th class="num">Usable</th>
-								<th class="num">Safety stock</th>
-								<th class="num">Demand/day</th>
-								<th>Confidence</th>
-								<th>Signals</th>
+								<th scope="col">Medicine</th>
+								<th scope="col">Risk</th>
+								<th scope="col" class="num">Stock-out in</th>
+								<th scope="col" class="num">Usable</th>
+								<th scope="col" class="num">Safety stock</th>
+								<th scope="col" class="num">Demand/day</th>
+								<th scope="col">Confidence</th>
+								<th scope="col">Signals</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -140,7 +140,7 @@
 				{:else}
 					<div class="table-wrap">
 						<table class="table">
-							<thead><tr><th>Batch</th><th>Status</th><th class="num">Expires</th><th class="num">Quantity</th><th class="num">Will be used</th><th class="num">Surplus</th></tr></thead>
+							<thead><tr><th scope="col">Batch</th><th scope="col">Status</th><th scope="col" class="num">Expires</th><th scope="col" class="num">Quantity</th><th scope="col" class="num">Will be used</th><th scope="col" class="num">Surplus</th></tr></thead>
 							<tbody>
 								{#each d.expiry_at_risk as b (b.batch_id)}
 									<tr class="row-link" onclick={() => goto(`/expiry-intelligence?batch=${b.batch_id}`)}>

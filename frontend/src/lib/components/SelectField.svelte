@@ -15,13 +15,15 @@
 		items: Option[];
 		value: string;
 		label?: string;
+		/** Accessible name for a select that has no visible `label`. */
+		ariaLabel?: string;
 		placeholder?: string;
 		onchange?: (value: string) => void;
 		class?: string;
 		disabled?: boolean;
 	}
 
-	let { items, value = $bindable(''), label, placeholder = 'Select…', onchange, class: className = '', disabled = false }: Props = $props();
+	let { items, value = $bindable(''), label, ariaLabel, placeholder = 'Select…', onchange, class: className = '', disabled = false }: Props = $props();
 	const collection = $derived(createListCollection({ items }));
 </script>
 
@@ -38,7 +40,7 @@
 >
 	{#if label}<Select.Label class="label">{label}</Select.Label>{/if}
 	<Select.Control>
-		<Select.Trigger class="select-trigger">
+		<Select.Trigger class="select-trigger" aria-label={label ? undefined : ariaLabel}>
 			<Select.ValueText {placeholder} class="truncate" />
 			<Select.Indicator class="text-ink-2"><ChevronDown size={14} /></Select.Indicator>
 		</Select.Trigger>

@@ -176,8 +176,8 @@
 					<table class="table">
 						<thead>
 							<tr>
-								<th>Medicine</th><th>Facility</th><th class="num">Physical</th><th class="num">Reserved</th><th class="num">Usable</th>
-								<th class="num">Safety stock</th><th class="num">Demand/day</th><th class="num">Cover</th><th>Risk</th>
+								<th scope="col">Medicine</th><th scope="col">Facility</th><th scope="col" class="num">Physical</th><th scope="col" class="num">Reserved</th><th scope="col" class="num">Usable</th>
+								<th scope="col" class="num">Safety stock</th><th scope="col" class="num">Demand/day</th><th scope="col" class="num">Cover</th><th scope="col">Risk</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -210,7 +210,7 @@
 				<div class="table-wrap" class:refreshing={batches.refreshing}>
 					<table class="table">
 						<thead>
-							<tr><th>Batch</th><th>Medicine</th><th>Facility</th><th class="num">Expiry</th><th>Status</th><th class="num">On hand</th><th class="num">Reserved</th><th class="num">Usable</th><th>Location</th></tr>
+							<tr><th scope="col">Batch</th><th scope="col">Medicine</th><th scope="col">Facility</th><th scope="col" class="num">Expiry</th><th scope="col">Status</th><th scope="col" class="num">On hand</th><th scope="col" class="num">Reserved</th><th scope="col" class="num">Usable</th><th scope="col">Location</th></tr>
 						</thead>
 						<tbody>
 							{#each batches.data.items as b (b.id)}
@@ -245,7 +245,7 @@
 				<div class="table-wrap" class:refreshing={ledger.refreshing}>
 					<table class="table">
 						<thead>
-							<tr><th>Recorded</th><th>Type</th><th>Medicine · Batch</th><th>Facility</th><th class="num">Change</th><th class="num">Balance after</th><th>Reason · by</th></tr>
+							<tr><th scope="col">Recorded</th><th scope="col">Type</th><th scope="col">Medicine · Batch</th><th scope="col">Facility</th><th scope="col" class="num">Change</th><th scope="col" class="num">Balance after</th><th scope="col">Reason · by</th></tr>
 						</thead>
 						<tbody>
 							{#each ledger.data.items as m (m.id)}

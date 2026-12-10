@@ -172,9 +172,9 @@
 			{ value: 'orders', label: 'Purchase orders', count: view === 'orders' ? (orders.data?.total ?? null) : null }
 		]}
 	/>
-	<SelectField class="w-60" items={facilityItems} bind:value={facility} onchange={() => ((offset = 0), (orderOffset = 0))} />
+	<SelectField class="w-60" ariaLabel="Facility" items={facilityItems} bind:value={facility} onchange={() => ((offset = 0), (orderOffset = 0))} />
 	{#if view === 'recommendations'}
-		<SelectField class="w-44" items={priorityItems} bind:value={priority} onchange={() => (offset = 0)} />
+		<SelectField class="w-44" ariaLabel="Priority" items={priorityItems} bind:value={priority} onchange={() => (offset = 0)} />
 	{:else}
 		<Segmented
 			label="Order status"
@@ -205,14 +205,14 @@
 				<table class="table">
 					<thead>
 						<tr>
-							<th>Priority</th>
-							<th>Medicine · Facility</th>
-							<th class="num" title="Order quantity before any transfer is counted">Gross need</th>
-							<th class="num" title="Units open transfer recommendations could supply instead">Transfer offset</th>
-							<th class="num" title="Left to buy if those transfers are approved">Net order</th>
-							<th>Supplier · lead time</th>
-							<th>Order by</th>
-							<th class="num">Est. value</th>
+							<th scope="col">Priority</th>
+							<th scope="col">Medicine · Facility</th>
+							<th scope="col" class="num" title="Order quantity before any transfer is counted">Gross need</th>
+							<th scope="col" class="num" title="Units open transfer recommendations could supply instead">Transfer offset</th>
+							<th scope="col" class="num" title="Left to buy if those transfers are approved">Net order</th>
+							<th scope="col">Supplier · lead time</th>
+							<th scope="col">Order by</th>
+							<th scope="col" class="num">Est. value</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -280,7 +280,7 @@
 				</header>
 				<div class="table-wrap">
 					<table class="table">
-						<thead><tr><th>Medicine</th><th class="num">Ordered</th><th class="num">Received</th><th class="num">Unit cost</th></tr></thead>
+						<thead><tr><th scope="col">Medicine</th><th scope="col" class="num">Ordered</th><th scope="col" class="num">Received</th><th scope="col" class="num">Unit cost</th></tr></thead>
 						<tbody>
 							{#each o.items as item (item.id)}
 								<tr>
@@ -308,7 +308,7 @@
 			<div class="table-wrap">
 				<table class="table">
 					<thead>
-						<tr><th>Order</th><th>Facility</th><th>Supplier</th><th>Status</th><th class="num">Ordered</th><th class="num">Expected</th><th class="num">Value</th></tr>
+						<tr><th scope="col">Order</th><th scope="col">Facility</th><th scope="col">Supplier</th><th scope="col">Status</th><th scope="col" class="num">Ordered</th><th scope="col" class="num">Expected</th><th scope="col" class="num">Value</th></tr>
 					</thead>
 					<tbody>
 						{#each orders.data.items as o (o.id)}

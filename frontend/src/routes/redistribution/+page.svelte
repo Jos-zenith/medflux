@@ -286,7 +286,7 @@
 									<h3 class="panel-title mb-2">Other donors considered</h3>
 									<div class="table-wrap rounded border border-line">
 										<table class="table">
-											<thead><tr><th>Donor</th><th>Result</th><th class="num">Quantity</th><th>Binding / reason</th><th class="num">Transit</th><th class="num">Gain</th></tr></thead>
+											<thead><tr><th scope="col">Donor</th><th scope="col">Result</th><th scope="col" class="num">Quantity</th><th scope="col">Binding / reason</th><th scope="col" class="num">Transit</th><th scope="col" class="num">Gain</th></tr></thead>
 											<tbody>
 												{#each [...(r.evidence.alternatives ?? []), ...(r.evidence.rejected ?? [])] as alt (alt.donor_id)}
 													<tr>
@@ -370,7 +370,7 @@
 				<div class="table-wrap" class:refreshing={proposals.refreshing}>
 					<table class="table">
 						<thead>
-							<tr><th>Proposal</th><th>Medicine</th><th>Route</th><th class="num">Quantity</th><th>Purpose</th><th>Legality</th><th>Status</th><th class="num">Arrival</th><th>Created</th></tr>
+							<tr><th scope="col">Proposal</th><th scope="col">Medicine</th><th scope="col">Route</th><th scope="col" class="num">Quantity</th><th scope="col">Purpose</th><th scope="col">Legality</th><th scope="col">Status</th><th scope="col" class="num">Arrival</th><th scope="col">Created</th></tr>
 						</thead>
 						<tbody>
 							{#each proposals.data.items as p (p.id)}
@@ -407,7 +407,7 @@
 		{:else}
 			<div class="table-wrap">
 				<table class="table">
-					<thead><tr><th>Medicine</th><th>Facility</th><th>Risk</th><th class="num">Stock-out in</th><th class="num">Donors evaluated</th><th>Why no donor qualified</th></tr></thead>
+					<thead><tr><th scope="col">Medicine</th><th scope="col">Facility</th><th scope="col">Risk</th><th scope="col" class="num">Stock-out in</th><th scope="col" class="num">Donors evaluated</th><th scope="col">Why no donor qualified</th></tr></thead>
 					<tbody>
 						{#each summary.unresolved_shortages as u (`${u.facility_id}-${u.medicine_id}`)}
 							<tr>

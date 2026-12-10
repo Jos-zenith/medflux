@@ -202,7 +202,7 @@
 							<h3 class="mb-2 text-sm font-semibold">{side.name}</h3>
 							<div class="table-wrap rounded border border-line">
 								<table class="table">
-									<thead><tr><th></th><th>Before</th><th>Predicted</th><th>Actual after completion</th></tr></thead>
+									<thead><tr><th scope="col"></th><th scope="col">Before</th><th scope="col">Predicted</th><th scope="col">Actual after completion</th></tr></thead>
 									<tbody>
 										{#each outcomeRows as row (row.label)}
 											<tr>
@@ -239,7 +239,7 @@
 			<header class="panel-head"><h2 class="panel-title">Batches in this transfer</h2></header>
 			<div class="table-wrap">
 				<table class="table">
-					<thead><tr><th>Donor batch</th><th class="num">Expires</th><th class="num">Quantity</th><th>At recipient</th></tr></thead>
+					<thead><tr><th scope="col">Donor batch</th><th scope="col" class="num">Expires</th><th scope="col" class="num">Quantity</th><th scope="col">At recipient</th></tr></thead>
 					<tbody>
 						{#each p.items as item (item.id)}
 							<tr>

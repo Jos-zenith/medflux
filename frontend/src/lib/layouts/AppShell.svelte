@@ -1,15 +1,16 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import {
 		ArrowLeftRight,
 		Boxes,
 		Building,
 		CalendarClock,
+		Check,
+		ChevronsUpDown,
 		FlaskConical,
 		Hourglass,
 		LayoutDashboard,
-		LogOut,
+		LoaderCircle,
 		Menu,
 		ShoppingCart,
 		Sparkles,
@@ -18,11 +19,17 @@
 	} from '@lucide/svelte';
 	import type { Snippet } from 'svelte';
 	import SimulatedTag from '$lib/components/SimulatedTag.svelte';
+	import { scrollableRegions } from '$lib/actions';
+	import { DEMO_ROLES } from '$lib/demo-roles';
 	import { fmtDate } from '$lib/format';
 	import { session } from '$lib/session.svelte';
+	import { notify } from '$lib/toast';
 
 	let { children }: { children: Snippet } = $props();
 	let navOpen = $state(false);
+	let roleMenuOpen = $state(false);
+	let switcher = $state<HTMLElement>();
+	let switcherButton = $state<HTMLButtonElement>();
 
 	const groups = [
 		{
@@ -61,9 +68,27 @@
 		return page.url.pathname === href || page.url.pathname.startsWith(`${href}/`);
 	}
 
-	function signOut() {
-		session.logout();
-		goto('/login');
+	async function pickRole(email: string) {
+		roleMenuOpen = false;
+		try {
+			await session.switchRole(email);
+			if (session.user?.email === email) {
+				notify.success(`Now viewing as ${session.user.role_name}`, session.user.facility_name ?? session.user.name);
+			}
+		} catch (e) {
+			notify.error('Could not switch role', e);
+		}
+	}
+
+	function closeRoleMenuOnOutsideClick(event: MouseEvent) {
+		if (roleMenuOpen && switcher && !switcher.contains(event.target as Node)) roleMenuOpen = false;
+	}
+
+	function closeRoleMenuOnEscape(event: KeyboardEvent) {
+		if (event.key === 'Escape' && roleMenuOpen) {
+			roleMenuOpen = false;
+			switcherButton?.focus();
+		}
 	}
 
 	$effect(() => {
@@ -72,7 +97,15 @@
 	});
 </script>
 
+<svelte:window onclick={closeRoleMenuOnOutsideClick} onkeydown={closeRoleMenuOnEscape} />
+
 <div class="min-h-screen lg:grid lg:grid-cols-[236px_1fr]">
+	<a
+		href="#main"
+		class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] focus:rounded focus:border focus:border-line focus:bg-panel focus:px-3 focus:py-2 focus:text-sm focus:font-semibold focus:text-ink"
+	>
+		Skip to main content
+	</a>
 	{#if navOpen}
 		<button type="button" class="backdrop lg:hidden" aria-label="Close navigation" onclick={() => (navOpen = false)}></button>
 	{/if}
@@ -123,17 +156,54 @@
 		</nav>
 
 		{#if session.user}
-			<div class="border-t border-sage-700 px-4 py-3">
-				<p class="truncate text-sm font-semibold text-white">{session.user.name}</p>
-				<p class="truncate text-xs text-sage-300">{session.user.role_name}</p>
-				{#if session.user.facility_name}<p class="truncate text-xs text-sage-300">{session.user.facility_name}</p>{/if}
+			<div class="relative border-t border-sage-700 px-3 py-3" bind:this={switcher}>
+				<p class="px-2 pb-1 text-[0.625rem] font-bold tracking-[0.12em] text-sage-300/80 uppercase">Viewing as</p>
 				<button
 					type="button"
-					class="mt-2 inline-flex items-center gap-1.5 rounded px-1.5 py-1 -ml-1.5 text-xs font-semibold text-sage-100 hover:bg-sage-700"
-					onclick={signOut}
+					class="flex w-full items-center justify-between gap-2 rounded px-2 py-1.5 text-left transition-colors hover:bg-sage-700/70 disabled:opacity-70"
+					aria-haspopup="menu"
+					aria-expanded={roleMenuOpen}
+					disabled={session.switching}
+					bind:this={switcherButton}
+					onclick={() => (roleMenuOpen = !roleMenuOpen)}
 				>
-					<LogOut size={13} /> Sign out
+					<span class="min-w-0">
+						<span class="block truncate text-sm font-semibold text-white">{session.user.role_name}</span>
+						<span class="block truncate text-xs text-sage-300">{[session.user.name, session.user.facility_name].filter(Boolean).join(' · ')}</span>
+					</span>
+					{#if session.switching}
+						<LoaderCircle size={14} class="shrink-0 animate-spin text-sage-300" aria-hidden="true" />
+					{:else}
+						<ChevronsUpDown size={14} class="shrink-0 text-sage-300" aria-hidden="true" />
+					{/if}
 				</button>
+
+				{#if roleMenuOpen}
+					<ul
+						class="floating absolute right-3 bottom-full left-3 z-50 mb-1 max-h-[70vh] w-[300px] max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded border border-line bg-panel text-ink"
+						role="menu"
+						aria-label="Switch role"
+					>
+						{#each DEMO_ROLES as demo (demo.email)}
+							{@const active = demo.email === session.user.email}
+							<li role="none" class="border-b border-line last:border-b-0">
+								<button
+									type="button"
+									role="menuitemradio"
+									aria-checked={active}
+									class="flex w-full items-start justify-between gap-3 px-3 py-2 text-left hover:bg-sage-50 {active ? 'bg-sage-50' : ''}"
+									onclick={() => pickRole(demo.email)}
+								>
+									<span class="min-w-0">
+										<span class="block text-sm font-semibold">{demo.role}</span>
+										<span class="block text-xs text-ink-2">{demo.scope}</span>
+									</span>
+									{#if active}<Check size={14} class="mt-1 shrink-0 text-sage-700" aria-hidden="true" />{/if}
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 			</div>
 		{/if}
 	</aside>
@@ -154,7 +224,7 @@
 				<SimulatedTag />
 			</div>
 		</header>
-		<main class="mx-auto w-full max-w-[1480px] flex-1 px-4 py-6 lg:px-6">
+		<main id="main" tabindex="-1" use:scrollableRegions class="mx-auto w-full max-w-[1480px] flex-1 px-4 py-6 outline-none lg:px-6">
 			{@render children()}
 		</main>
 		<footer class="border-t border-line px-6 py-3 text-xs text-ink-3">

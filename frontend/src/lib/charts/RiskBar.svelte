@@ -7,7 +7,7 @@
 
 	const total = $derived(RISK_LEVELS.reduce((sum, level) => sum + (counts[level] ?? 0), 0));
 	const NAMES = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' } as const;
-	const TEXT = { CRITICAL: '#ffffff', HIGH: '#ffffff', MEDIUM: '#1b2328', LOW: '#ffffff' } as const;
+	const TEXT = { CRITICAL: '#ffffff', HIGH: '#10171a', MEDIUM: '#1b2328', LOW: '#ffffff' } as const;
 </script>
 
 <!-- Tall segmented bar: one whole (all series), split by risk level; each block prints its count when it fits. -->

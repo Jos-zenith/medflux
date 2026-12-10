@@ -146,7 +146,7 @@
 					{:else}
 						<div class="table-wrap">
 							<table class="table">
-								<thead><tr><th>FEFO</th><th>Batch</th><th class="num">Expiry</th><th>Status</th><th class="num">On hand</th><th class="num">Reserved</th><th class="num">Usable</th><th class="num">Unit cost</th><th>Received</th></tr></thead>
+								<thead><tr><th scope="col">FEFO</th><th scope="col">Batch</th><th scope="col" class="num">Expiry</th><th scope="col">Status</th><th scope="col" class="num">On hand</th><th scope="col" class="num">Reserved</th><th scope="col" class="num">Usable</th><th scope="col" class="num">Unit cost</th><th scope="col">Received</th></tr></thead>
 								<tbody>
 									{#each d.batches as b, i (b.id)}
 										<tr>
@@ -173,7 +173,7 @@
 					<p class="border-b border-line bg-sunken/60 px-4 py-2 text-xs text-ink-2">Append-only: every change is a new signed entry; balances are reproducible from this list.</p>
 					<div class="table-wrap max-h-[560px] overflow-y-auto">
 						<table class="table">
-							<thead><tr><th>Business date</th><th>Type</th><th>Batch</th><th class="num">Change</th><th class="num">Balance</th><th>Reason</th><th>By · recorded</th></tr></thead>
+							<thead><tr><th scope="col">Business date</th><th scope="col">Type</th><th scope="col">Batch</th><th scope="col" class="num">Change</th><th scope="col" class="num">Balance</th><th scope="col">Reason</th><th scope="col">By · recorded</th></tr></thead>
 							<tbody>
 								{#each d.movements as m (m.id)}
 									<tr>
@@ -199,7 +199,7 @@
 					{:else}
 						<div class="table-wrap">
 							<table class="table">
-								<thead><tr><th>Kind</th><th>Batch</th><th class="num">Quantity</th><th>Status</th><th>Reason</th><th>Created</th><th></th></tr></thead>
+								<thead><tr><th scope="col">Kind</th><th scope="col">Batch</th><th scope="col" class="num">Quantity</th><th scope="col">Status</th><th scope="col">Reason</th><th scope="col">Created</th><th scope="col"></th></tr></thead>
 								<tbody>
 									{#each d.reservations as r (r.id)}
 										<tr>

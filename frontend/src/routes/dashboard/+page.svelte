@@ -170,12 +170,12 @@
 						<table class="table">
 							<thead>
 								<tr>
-									<th>Facility · Medicine</th>
-									<th>Risk</th>
-									<th class="num">Stock-out in</th>
-									<th class="num">Usable</th>
-									<th class="num">Demand/day</th>
-									<th>Confidence</th>
+									<th scope="col">Facility · Medicine</th>
+									<th scope="col">Risk</th>
+									<th scope="col" class="num">Stock-out in</th>
+									<th scope="col" class="num">Usable</th>
+									<th scope="col" class="num">Demand/day</th>
+									<th scope="col">Confidence</th>
 								</tr>
 							</thead>
 							<tbody>
@@ -342,7 +342,7 @@
 				<div class="table-wrap">
 					<table class="table">
 						<thead>
-							<tr><th>Method</th><th class="num">WAPE</th><th class="num">MAE (units/day)</th><th class="num">Bias</th><th class="num">Series scored</th><th></th></tr>
+							<tr><th scope="col">Method</th><th scope="col" class="num">WAPE</th><th scope="col" class="num">MAE (units/day)</th><th scope="col" class="num">Bias</th><th scope="col" class="num">Series scored</th><th scope="col"></th></tr>
 						</thead>
 						<tbody>
 							{#each bt.methods as m (m.method)}
@@ -376,13 +376,13 @@
 				<table class="table">
 					<thead>
 						<tr>
-							<th>Facility</th>
-							<th>Region</th>
-							<th class="num">Critical</th>
-							<th class="num">High</th>
-							<th class="num">Medium</th>
-							<th class="num">Below safety stock</th>
-							<th class="num">Expiry value at risk</th>
+							<th scope="col">Facility</th>
+							<th scope="col">Region</th>
+							<th scope="col" class="num">Critical</th>
+							<th scope="col" class="num">High</th>
+							<th scope="col" class="num">Medium</th>
+							<th scope="col" class="num">Below safety stock</th>
+							<th scope="col" class="num">Expiry value at risk</th>
 						</tr>
 					</thead>
 					<tbody>

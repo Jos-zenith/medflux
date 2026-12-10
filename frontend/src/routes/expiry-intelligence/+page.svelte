@@ -132,7 +132,7 @@
 			</header>
 			<div class="table-wrap">
 				<table class="table">
-					<thead><tr><th>Window</th><th class="num">Batches</th><th class="num">Units on hand</th><th class="num">Potential wastage</th><th class="num">Value at risk</th></tr></thead>
+					<thead><tr><th scope="col">Window</th><th scope="col" class="num">Batches</th><th scope="col" class="num">Units on hand</th><th scope="col" class="num">Potential wastage</th><th scope="col" class="num">Value at risk</th></tr></thead>
 					<tbody>
 						{#each STATUSES as s (s)}
 							{@const b = o.by_status[s]}
@@ -232,15 +232,15 @@
 				<table class="table">
 					<thead>
 						<tr>
-							<th>Batch</th>
-							<th>Medicine</th>
-							<th>Facility</th>
-							<th class="num">Expires</th>
-							<th>Window</th>
-							<th class="num">On hand</th>
-							<th class="num">Used before expiry</th>
-							<th class="num">Potential wastage</th>
-							<th class="num">Value at risk</th>
+							<th scope="col">Batch</th>
+							<th scope="col">Medicine</th>
+							<th scope="col">Facility</th>
+							<th scope="col" class="num">Expires</th>
+							<th scope="col">Window</th>
+							<th scope="col" class="num">On hand</th>
+							<th scope="col" class="num">Used before expiry</th>
+							<th scope="col" class="num">Potential wastage</th>
+							<th scope="col" class="num">Value at risk</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -313,7 +313,7 @@
 				<h3 class="panel-title mb-2">Batches of this medicine at {d.facility_name} (FEFO order)</h3>
 				<div class="table-wrap rounded border border-line">
 					<table class="table">
-						<thead><tr><th>FEFO</th><th>Batch</th><th class="num">Expires</th><th>Window</th><th class="num">On hand</th><th class="num">Expected use</th><th class="num">Wastage</th></tr></thead>
+						<thead><tr><th scope="col">FEFO</th><th scope="col">Batch</th><th scope="col" class="num">Expires</th><th scope="col">Window</th><th scope="col" class="num">On hand</th><th scope="col" class="num">Expected use</th><th scope="col" class="num">Wastage</th></tr></thead>
 						<tbody>
 							{#each d.siblings as s (s.batch_id)}
 								<tr class:row-active={s.batch_id === a.batch_id}>

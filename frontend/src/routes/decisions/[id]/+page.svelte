@@ -186,7 +186,7 @@
 					</header>
 					<div class="table-wrap">
 						<table class="table">
-							<thead><tr><th>Option</th><th class="num">Unmet demand ({unit})</th><th>Stock-out risk</th><th class="num">Projected wastage ({unit})</th></tr></thead>
+							<thead><tr><th scope="col">Option</th><th scope="col" class="num">Unmet demand ({unit})</th><th scope="col">Stock-out risk</th><th scope="col" class="num">Projected wastage ({unit})</th></tr></thead>
 							<tbody>
 								{#each c.counterfactual as s (s.key)}
 									<tr>

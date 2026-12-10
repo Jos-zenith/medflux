@@ -209,12 +209,12 @@
 			<table class="table">
 				<thead>
 					<tr>
-						<th>Generated</th>
-						<th>Brief</th>
-						<th>Medicine · Facility</th>
-						<th>Source</th>
-						<th>Written by</th>
-						<th>Confidence</th>
+						<th scope="col">Generated</th>
+						<th scope="col">Brief</th>
+						<th scope="col">Medicine · Facility</th>
+						<th scope="col">Source</th>
+						<th scope="col">Written by</th>
+						<th scope="col">Confidence</th>
 					</tr>
 				</thead>
 				<tbody>

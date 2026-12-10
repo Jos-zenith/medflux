@@ -1,7 +1,7 @@
 /**
  * Thin client for the MedFlux API (/api/v1).
  *
- * - Bearer tokens with one silent refresh on expiry; a failed refresh ends the session.
+ * - Bearer tokens with one silent refresh on expiry; if that fails, a new session is opened as the current demo role.
  * - Every error is normalised from the backend envelope {"error": {code, message, details}}.
  * - Sensitive writes carry an Idempotency-Key so a retried click never repeats a stock action.
  */
@@ -50,7 +50,7 @@ interface Tokens {
 
 let tokens: Tokens | null = readTokens();
 let refreshing: Promise<boolean> | null = null;
-let onSessionEnded: (() => void) | null = null;
+let recoverSession: (() => Promise<boolean>) | null = null;
 
 function readTokens(): Tokens | null {
 	if (typeof localStorage === 'undefined') return null;
@@ -72,8 +72,9 @@ export function hasTokens(): boolean {
 	return tokens !== null;
 }
 
-export function onSessionEnd(callback: () => void): void {
-	onSessionEnded = callback;
+/** Registers how to open a fresh session when the stored one can no longer be refreshed. */
+export function onSessionLost(callback: () => Promise<boolean>): void {
+	recoverSession = callback;
 }
 
 /** A fresh key for one user intent; reuse it when retrying that same intent. */
@@ -155,10 +156,10 @@ async function request<T>(method: string, path: string, options: RequestOptions 
 		throw new ApiError(0, 'NETWORK', `Cannot reach the MedFlux API at ${BASE}. Is the backend running?`);
 	}
 
-	if (response.status === 401 && options.auth !== false && !retried && tokens) {
-		if (await refreshTokens()) return request<T>(method, path, options, true);
+	if (response.status === 401 && options.auth !== false && !retried) {
+		if (tokens && (await refreshTokens())) return request<T>(method, path, options, true);
 		setTokens(null);
-		onSessionEnded?.();
+		if (await recoverSession?.()) return request<T>(method, path, options, true);
 	}
 	if (!response.ok) throw await toApiError(response);
 	if (response.status === 204) return undefined as T;

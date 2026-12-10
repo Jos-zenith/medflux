@@ -158,16 +158,16 @@
 				<table class="table">
 					<thead>
 						<tr>
-							<th>Medicine</th>
-							<th>Facility</th>
-							<th>Risk</th>
-							<th class="num">Stock-out</th>
-							<th class="num">Cover</th>
-							<th class="num">Usable</th>
-							<th class="num">Safety stock</th>
-							<th class="num">Demand/day</th>
-							<th>Confidence</th>
-							<th>Signals</th>
+							<th scope="col">Medicine</th>
+							<th scope="col">Facility</th>
+							<th scope="col">Risk</th>
+							<th scope="col" class="num">Stock-out</th>
+							<th scope="col" class="num">Cover</th>
+							<th scope="col" class="num">Usable</th>
+							<th scope="col" class="num">Safety stock</th>
+							<th scope="col" class="num">Demand/day</th>
+							<th scope="col">Confidence</th>
+							<th scope="col">Signals</th>
 						</tr>
 					</thead>
 					<tbody>
