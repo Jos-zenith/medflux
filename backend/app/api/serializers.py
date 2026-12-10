@@ -180,6 +180,7 @@ def proposal_out(proposal: TransferProposal, *, detail: bool = False) -> Proposa
         mode=proposal.mode,
         status=proposal.status,
         quantity=proposal.quantity,
+        legality_mode=proposal.legality_mode,
         transit_days=proposal.transit_days,
         transport_cost=float(proposal.transport_cost),
         expected_arrival_date=proposal.expected_arrival_date,

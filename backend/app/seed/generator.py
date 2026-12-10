@@ -26,6 +26,7 @@ from app.models import (
     ConsumptionRecord,
     Facility,
     InventoryBatch,
+    LegalEntity,
     Medicine,
     PurchaseOrder,
     PurchaseOrderItem,
@@ -42,6 +43,7 @@ from app.models import (
 from app.models.enums import (
     ConsumptionSource,
     FacilityType,
+    LegalityMode,
     MovementType,
     PurchaseOrderStatus,
     ReservationKind,
@@ -51,7 +53,16 @@ from app.models.enums import (
     TransferMode,
     TransferStatus,
 )
-from app.seed.catalogue import DEMO_PASSWORD, FACILITIES, MEDICINES, SUPPLIERS, USERS, FacilitySeed, MedicineSeed
+from app.seed.catalogue import (
+    DEMO_PASSWORD,
+    FACILITIES,
+    LEGAL_ENTITIES,
+    MEDICINES,
+    SUPPLIERS,
+    USERS,
+    FacilitySeed,
+    MedicineSeed,
+)
 from app.services.settings_service import save_engine_parameters, set_simulation_date
 
 HISTORY_DAYS = 90
@@ -211,6 +222,15 @@ def seed_database(db: Session, *, seed: int, anchor: date, password_iterations: 
         db.add(role)
         roles[code] = role
 
+    entities = {}
+    for spec in LEGAL_ENTITIES:
+        entity = LegalEntity(
+            name=spec.name, entity_type=spec.entity_type, jurisdiction=spec.jurisdiction, gstin=spec.gstin, tax_id=spec.tax_id
+        )
+        db.add(entity)
+        entities[spec.key] = entity
+    db.flush()
+
     facilities = {}
     for spec in FACILITIES:
         facility = Facility(
@@ -222,6 +242,9 @@ def seed_database(db: Session, *, seed: int, anchor: date, password_iterations: 
             latitude=spec.latitude,
             longitude=spec.longitude,
             has_cold_chain=spec.has_cold_chain,
+            legal_entity_id=entities[spec.entity].id,
+            drug_licence_no=f"SIM-DL-{spec.code[-2:]}",
+            district=f"{spec.region} District",
         )
         db.add(facility)
         facilities[spec.code] = facility
@@ -478,6 +501,7 @@ def seed_database(db: Session, *, seed: int, anchor: date, password_iterations: 
     db.flush()
 
     # --- Historical transfer decisions (terminal states, no stock effect) ----------------------
+    entity_key = {spec.code: spec.entity for spec in FACILITIES}
     def historical_transfer(number: int, source: str, destination: str, medicine_code: str, quantity: int, status: TransferStatus, reason: str) -> None:
         medicine = medicines[medicine_code]
         donor_batches = batches_by_key.get((facilities[source].id, medicine.id))
@@ -491,6 +515,9 @@ def seed_database(db: Session, *, seed: int, anchor: date, password_iterations: 
             mode=TransferMode.SHORTAGE,
             status=status,
             quantity=quantity,
+            legality_mode=LegalityMode.SAME_ENTITY
+            if entity_key[source] == entity_key[destination]
+            else LegalityMode.CROSS_ENTITY_BLOCKED,
             transit_days=2,
             transport_cost=Decimal("95.00"),
             evidence={"note": "Historical decision imported with the simulated dataset."},
@@ -503,7 +530,7 @@ def seed_database(db: Session, *, seed: int, anchor: date, password_iterations: 
         proposal.items.append(TransferItem(batch_id=donor_batches[0].id, quantity=quantity))
         db.add(proposal)
 
-    historical_transfer(1, "FAC-04", "FAC-06", "MED-001", 120, TransferStatus.REJECTED, "Westgate received a direct supplier delivery the same week.")
+    historical_transfer(1, "FAC-03", "FAC-06", "MED-001", 120, TransferStatus.REJECTED, "Westgate received a direct supplier delivery the same week.")
     historical_transfer(2, "FAC-02", "FAC-08", "MED-020", 200, TransferStatus.REJECTED, "Donor stock earmarked for an outreach programme.")
     historical_transfer(3, "FAC-03", "FAC-09", "MED-011", 300, TransferStatus.CANCELLED, "Need resolved by local purchase.")
 
@@ -546,6 +573,7 @@ def seed_database(db: Session, *, seed: int, anchor: date, password_iterations: 
         "purchase_orders": po_count,
         "clinical_reservations": reservations,
         "users": len(users),
+        "legal_entities": len(entities),
     }
 
 
@@ -555,7 +583,7 @@ def _scenario_presets() -> list[tuple[str, str, str | None, str, str, dict]]:
         ("FAC-01", "MED-003", "FAC-02", "Ceftriaxone demand surge (+50%)", "Harbourview demand rises 50% — does the Northfield surplus still cover it?", {"recipient_demand_multiplier": 1.5}),
         ("FAC-01", "MED-003", "FAC-02", "Northfield safety stock doubled", "Stricter donor policy reduces releasable surplus.", {"donor_safety_stock": 60}),
         ("FAC-01", "MED-003", "FAC-03", "Ceftriaxone from Eastbrook (infeasible donor)", "Eastbrook would fall below its own safety stock.", {}),
-        ("FAC-01", "MED-003", "FAC-04", "Ceftriaxone from Lakeside (alternative donor)", "Feasible donor without expiring stock — compare value.", {}),
+        ("FAC-01", "MED-003", "FAC-04", "Ceftriaxone from Lakeside (different legal entity)", "Lakeside is independently owned: the compliance check blocks routine rebalancing, however much stock it holds.", {}),
         ("FAC-01", "MED-003", "FAC-02", "Supplier lead time cut to 3 days", "Expedited procurement changes the best option.", {"supplier_lead_time_days": 3}),
         ("FAC-01", "MED-003", "FAC-02", "Northfield batch expires 25 days sooner", "Shorter shelf life limits the expiry-safe quantity.", {"donor_expiry_shift_days": -25}),
         ("FAC-01", "MED-003", "FAC-02", "Over-sized transfer request (400 vials)", "Requested quantity breaches donor and recipient constraints.", {"transfer_quantity": 400}),

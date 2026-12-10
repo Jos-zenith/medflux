@@ -8,6 +8,7 @@
 	import type { FacilitySummary, Page, Proposal, Recommendation, RecommendationRun } from '$lib/api/types';
 	import EmptyState from '$lib/components/EmptyState.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
+	import LegalityBadge from '$lib/components/LegalityBadge.svelte';
 	import Loading from '$lib/components/Loading.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import Pagination from '$lib/components/Pagination.svelte';
@@ -290,7 +291,12 @@
 												{#each [...(r.evidence.alternatives ?? []), ...(r.evidence.rejected ?? [])] as alt (alt.donor_id)}
 													<tr>
 														<td>{alt.facility_name}</td>
-														<td>{#if alt.feasible}<span class="chip">Feasible, lower gain</span>{:else}<span class="chip">Rejected</span>{/if}</td>
+														<td>
+															<div class="flex flex-col items-start gap-1">
+																{#if alt.feasible}<span class="chip">Feasible, lower gain</span>{:else}<span class="chip">Rejected</span>{/if}
+																<LegalityBadge mode={alt.legality_mode} />
+															</div>
+														</td>
 														<td class="num">{alt.feasible ? fmtInt(alt.quantity) : '—'}</td>
 														<td class="max-w-sm text-xs text-ink-2">{alt.feasible ? alt.binding_constraint.replace(/_/g, ' ') : alt.rejection_reasons.join(' ')}</td>
 														<td class="num">{alt.transit_days ?? '—'} d</td>
@@ -364,7 +370,7 @@
 				<div class="table-wrap" class:refreshing={proposals.refreshing}>
 					<table class="table">
 						<thead>
-							<tr><th>Proposal</th><th>Medicine</th><th>Route</th><th class="num">Quantity</th><th>Purpose</th><th>Status</th><th class="num">Arrival</th><th>Created</th></tr>
+							<tr><th>Proposal</th><th>Medicine</th><th>Route</th><th class="num">Quantity</th><th>Purpose</th><th>Legality</th><th>Status</th><th class="num">Arrival</th><th>Created</th></tr>
 						</thead>
 						<tbody>
 							{#each proposals.data.items as p (p.id)}
@@ -374,6 +380,7 @@
 									<td class="text-xs text-ink-2">{p.source_facility.name} → {p.destination_facility.name}</td>
 									<td class="num font-semibold">{fmtInt(p.quantity)} <span class="text-xs font-normal text-ink-2">{p.medicine.unit}</span></td>
 									<td>{modeLabel(p.mode)}</td>
+									<td><LegalityBadge mode={p.legality_mode} /></td>
 									<td><StatusBadge status={p.status} /></td>
 									<td class="num">{p.expected_arrival_date ? fmtDate(p.expected_arrival_date) : p.transit_days !== null ? `${p.transit_days} d transit` : '—'}</td>
 									<td class="text-xs text-ink-2">{fmtDateTime(p.created_at)}</td>

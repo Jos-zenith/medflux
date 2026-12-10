@@ -110,6 +110,30 @@ def _stockout_block(assessment: StockoutAssessment) -> dict:
     }
 
 
+def _rejected_donors(state: NetworkState, plan, recipient_key: tuple[int, int], *, exclude_donor_id: int | None = None) -> list[dict]:
+    """Donors the engine ruled out for this recipient, legal exclusions first.
+
+    Recorded whether or not another donor was selected, so a brief can show that a facility under a different
+    legal owner was excluded rather than leaving it silently absent. Ownership is a hard rule, not a cost
+    judgement, which is why those rejections lead the list.
+    """
+    for recipient_plan in plan.plans:
+        if recipient_plan.recipient_key != recipient_key:
+            continue
+        rejected = [c for c in recipient_plan.rejected if c.donor_id != exclude_donor_id]
+        ordered = sorted(rejected, key=lambda c: c.legality.permits_transfer if c.legality is not None else True)
+        return [
+            {
+                "facility_name": state.facilities[c.donor_id].name,
+                "reasons": c.rejection_reasons[:3],
+                "legality_mode": c.legality.mode.value if c.legality else None,
+                "legality_detail": c.legality.detail if c.legality and not c.legality.permits_transfer else None,
+            }
+            for c in ordered[:5]
+        ]
+    return []
+
+
 def _select_transfer(
     state: NetworkState, key: tuple[int, int], recommendation: Recommendation | None
 ) -> tuple[TransferCandidate | None, str | None, dict]:
@@ -133,21 +157,17 @@ def _select_transfer(
         if not candidate.feasible:
             notes["revalidation_failed"] = candidate.rejection_reasons or ["Constraints no longer satisfied."]
             return None, None, notes
+        if role == "RECIPIENT":
+            notes["rejected_donors"] = _rejected_donors(
+                state, plan_medicine(state, medicine_id), recipient_key, exclude_donor_id=recommendation.source_facility_id
+            )
         return candidate, role, notes
 
     plan = plan_medicine(state, medicine_id)
+    notes["rejected_donors"] = _rejected_donors(state, plan, key)
     for _, candidate in plan.selected:
         if candidate.recipient_id == facility_id:
             return candidate, "RECIPIENT", notes
-    for recipient_plan in plan.plans:
-        if recipient_plan.recipient_key == key and recipient_plan.rejected:
-            notes["rejected_donors"] = [
-                {
-                    "facility_name": state.facilities[c.donor_id].name,
-                    "reasons": c.rejection_reasons[:3],
-                }
-                for c in recipient_plan.rejected[:5]
-            ]
     for _, candidate in plan.selected:
         if candidate.donor_id == facility_id:
             return candidate, "DONOR", notes
@@ -454,7 +474,10 @@ def _compose_content(brief: dict, data: dict) -> dict:
         )
     for rejected in network.get("rejected_donors", [])[:3]:
         if rejected["reasons"]:
-            content["evidence"].append(f"Donor {rejected['facility_name']} rejected: {rejected['reasons'][0]}")
+            line = f"Donor {rejected['facility_name']} rejected: {rejected['reasons'][0]}"
+            if rejected.get("legality_detail"):
+                line += f". {rejected['legality_detail']}"
+            content["evidence"].append(line)
     content["counterfactual"] = data["counterfactual"]
     content["calculation"] = data["calculation"]
     content["procurement_calculation"] = data["procurement"]["calculation"] if data["procurement"]["quantity"] > 0 else None
@@ -551,13 +574,21 @@ def generate_brief(
 
 
 def list_briefs(
-    db: Session, *, facility_id: int | None = None, medicine_id: int | None = None, limit: int = 50, offset: int = 0
+    db: Session,
+    *,
+    facility_id: int | None = None,
+    medicine_id: int | None = None,
+    recommendation_id: int | None = None,
+    limit: int = 50,
+    offset: int = 0,
 ) -> tuple[list[DecisionBrief], int]:
     query = select(DecisionBrief)
     if facility_id is not None:
         query = query.where(DecisionBrief.facility_id == facility_id)
     if medicine_id is not None:
         query = query.where(DecisionBrief.medicine_id == medicine_id)
+    if recommendation_id is not None:
+        query = query.where(DecisionBrief.recommendation_id == recommendation_id)
     total = db.scalar(select(func.count()).select_from(query.subquery())) or 0
     rows = db.scalars(query.order_by(DecisionBrief.created_at.desc(), DecisionBrief.id.desc()).limit(limit).offset(offset))
     return list(rows), total

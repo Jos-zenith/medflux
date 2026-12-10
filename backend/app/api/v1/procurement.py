@@ -12,7 +12,7 @@ from app.api.serializers import order_out, recommendation_out
 from app.core.errors import NotFoundError
 from app.core.permissions import PROCUREMENT_ORDER, PROCUREMENT_RUN
 from app.models import PurchaseOrder
-from app.models.enums import EngineName, PurchaseOrderStatus, RecommendationType
+from app.models.enums import EngineName, Priority, PurchaseOrderStatus, RecommendationStatus, RecommendationType
 from app.schemas.common import Page
 from app.schemas.workflow import OrderCreate, OrderOut, OrderUpdate, RecommendationRunOut
 from app.services import procurement as service
@@ -40,6 +40,41 @@ def run_engine(db: DbSession, current: Annotated[CurrentUser, Depends(require(PR
 def latest_run(db: DbSession, _: AuthUser) -> dict[str, Any] | None:
     run = recommendations.latest_run(db, EngineName.PROCUREMENT)
     return RecommendationRunOut.model_validate(run).model_dump(mode="json") if run else None
+
+
+@router.get("/procurement/recommendations", summary="Recommended orders with gross need, transfer offset and net order")
+def list_recommended_orders(
+    db: DbSession,
+    paging: Paging,
+    _: AuthUser,
+    status_filter: Annotated[RecommendationStatus | None, Query(alias="status")] = RecommendationStatus.OPEN,
+    priority: Priority | None = None,
+    facility_id: int | None = None,
+    medicine_id: int | None = None,
+) -> dict[str, Any]:
+    # Fetch the whole filtered set (a few hundred rows at most), rank it by urgency, then page: the urgency that
+    # matters lives in each recommendation's evidence, so it cannot be sorted in SQL.
+    rows, total = recommendations.list_recommendations(
+        db, rec_type=RecommendationType.PROCUREMENT, status=status_filter, priority=priority, facility_id=facility_id,
+        medicine_id=medicine_id, limit=100_000, offset=0,
+    )
+    as_of = get_simulation_date(db)
+    ranked = service.ranked_rows(rows, as_of)
+    return {
+        "items": ranked[paging.offset : paging.offset + paging.limit],
+        "total": total,
+        "limit": paging.limit,
+        "offset": paging.offset,
+        "as_of": as_of.isoformat(),
+        "simulated_data": True,
+    }
+
+
+@router.get("/procurement/recommendations/{recommendation_id}",
+            summary="One recommended order: calculation, offsetting transfers and any order already raised")
+def get_recommended_order(recommendation_id: int, db: DbSession, _: AuthUser) -> dict[str, Any]:
+    rec = recommendations.get_recommendation(db, recommendation_id)
+    return {**service.recommendation_detail(db, rec, get_simulation_date(db)), "simulated_data": True}
 
 
 @router.get("/procurement/orders", response_model=Page[OrderOut])

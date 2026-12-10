@@ -41,7 +41,11 @@ def load_network_state(
     as_of = get_simulation_date(db)
 
     facilities = {
-        f.id: FacilityNode(f.id, f.code, f.name, f.type.value, f.latitude, f.longitude, f.has_cold_chain)
+        f.id: FacilityNode(
+            f.id, f.code, f.name, f.type.value, f.latitude, f.longitude, f.has_cold_chain,
+            legal_entity_id=f.legal_entity_id, legal_entity_name=f.legal_entity_name,
+            drug_licence_no=f.drug_licence_no, district=f.district,
+        )
         for f in db.scalars(select(Facility).where(Facility.is_active.is_(True)))
     }
     medicine_query = select(Medicine)

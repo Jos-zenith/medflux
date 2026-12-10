@@ -3,7 +3,7 @@
 	import { goto } from '$app/navigation';
 	import { api } from '$lib/api/client';
 	import { Resource } from '$lib/api/resource.svelte';
-	import type { DashboardData, Page, Recommendation, StockoutDetail } from '$lib/api/types';
+	import type { BacktestSummary, DashboardData, Page, Recommendation, StockoutDetail } from '$lib/api/types';
 	import NetworkMap from '$lib/charts/NetworkMap.svelte';
 	import RiskBar from '$lib/charts/RiskBar.svelte';
 	import TrajectoryChart from '$lib/charts/TrajectoryChart.svelte';
@@ -13,6 +13,7 @@
 	import Loading from '$lib/components/Loading.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import RiskBadge from '$lib/components/RiskBadge.svelte';
+	import SimulatedTag from '$lib/components/SimulatedTag.svelte';
 	import Stat from '$lib/components/Stat.svelte';
 	import { actionLabel, fmtCompact, fmtDate, fmtDateTime, fmtDays, fmtInt, fmtNum, fmtPct, fmtValue } from '$lib/format';
 	import { PERMISSIONS, session } from '$lib/session.svelte';
@@ -22,6 +23,10 @@
 	const transferRecs = new Resource(() =>
 		api.get<Page<Recommendation>>('/recommendations', { type: 'TRANSFER', status: 'OPEN', limit: 60 })
 	);
+
+	// Stored backtest of the latest forecast run: the evidence behind every accuracy number on this page.
+	const backtest = new Resource(() => api.get<BacktestSummary>('/backtest/summary'));
+	const detection = $derived(backtest.data?.stockout_detection);
 
 	let selectedSnapshot = $state<number | null>(null);
 	const focusId = $derived(selectedSnapshot ?? dashboard.data?.at_risk[0]?.snapshot_id ?? null);
@@ -35,6 +40,7 @@
 		void session.revision;
 		void dashboard.load();
 		void transferRecs.load();
+		void backtest.load();
 	});
 
 	$effect(() => {
@@ -116,7 +122,14 @@
 			/>
 			<Stat label="Expiry alerts" value={fmtInt(k.near_expiry_batches)} sub="Batches expiring ≤ 60 days" href="/expiry-intelligence" />
 			<Stat label="Expiry value at risk" value={fmtCompact(k.expiry_value_at_risk)} sub="{fmtCompact(k.expiry_units_at_risk)} units projected to expire unused" />
-			<Stat label="Forecast error (WAPE)" value={fmtPct(k.forecast_wape)} sub="14-day holdout backtest" href="/analytics" />
+			<Stat
+				label="Forecast error (WAPE)"
+				value={fmtPct(k.forecast_wape, 1)}
+				sub={detection?.precision != null && detection.recall != null
+					? `Stock-out alerts ${fmtPct(detection.precision)} precise · ${fmtPct(detection.recall)} recall (simulated data)`
+					: '14-day holdout backtest (simulated data)'}
+				href="#accuracy"
+			/>
 		</div>
 
 		<div class="grid gap-5 xl:grid-cols-[1.55fr_1fr]">
@@ -286,6 +299,73 @@
 				{/if}
 			</section>
 		</div>
+
+		<section class="panel scroll-mt-4" id="accuracy">
+			<header class="panel-head">
+				<div>
+					<h2 class="panel-title">Forecast accuracy</h2>
+					<p class="panel-sub mt-0.5">
+						Scored on the last {backtest.data?.holdout_days ?? 14} days of consumption, held out from every method. These figures describe this simulated dataset; they are not a claim about real-world performance.
+					</p>
+				</div>
+				<SimulatedTag />
+			</header>
+			{#if backtest.initialLoading}
+				<Loading compact />
+			{:else if backtest.error && !backtest.data}
+				<div class="p-4"><ErrorState message={backtest.error} retry={() => backtest.load()} title="Could not load the backtest" /></div>
+			{:else if backtest.data}
+				{@const bt = backtest.data}
+				{@const sd = bt.stockout_detection}
+				<div class="grid gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
+					<div class="bg-panel px-4 py-3">
+						<p class="text-xs font-semibold text-ink-2">WAPE · {bt.production_method} (in production)</p>
+						<p class="mt-1 text-xl leading-none font-semibold tnum">{fmtPct(bt.production?.wape, 1)}</p>
+						<p class="mt-1.5 text-xs text-ink-2">Share of actual demand the forecast missed. Lower is better.</p>
+					</div>
+					<div class="bg-panel px-4 py-3">
+						<p class="text-xs font-semibold text-ink-2">Bias</p>
+						<p class="mt-1 text-xl leading-none font-semibold tnum">{bt.production?.bias != null && bt.production.bias > 0 ? '+' : ''}{fmtPct(bt.production?.bias, 1)}</p>
+						<p class="mt-1.5 text-xs text-ink-2">Positive means the forecast runs high; near zero means it is not systematically off.</p>
+					</div>
+					<div class="bg-panel px-4 py-3">
+						<p class="text-xs font-semibold text-ink-2">Stock-out alert precision</p>
+						<p class="mt-1 text-xl leading-none font-semibold tnum">{fmtPct(sd.precision)}</p>
+						<p class="mt-1.5 text-xs text-ink-2">{fmtInt(sd.true_positive)} of {fmtInt(sd.true_positive + sd.false_positive)} alerts were real stock-outs.</p>
+					</div>
+					<div class="bg-panel px-4 py-3">
+						<p class="text-xs font-semibold text-ink-2">Stock-out recall</p>
+						<p class="mt-1 text-xl leading-none font-semibold tnum">{fmtPct(sd.recall)}</p>
+						<p class="mt-1.5 text-xs text-ink-2">{fmtInt(sd.true_positive)} of {fmtInt(sd.true_positive + sd.false_negative)} real stock-outs were flagged in advance.</p>
+					</div>
+				</div>
+				<div class="table-wrap">
+					<table class="table">
+						<thead>
+							<tr><th>Method</th><th class="num">WAPE</th><th class="num">MAE (units/day)</th><th class="num">Bias</th><th class="num">Series scored</th><th></th></tr>
+						</thead>
+						<tbody>
+							{#each bt.methods as m (m.method)}
+								<tr>
+									<td class="font-semibold">{m.method.replaceAll('_', ' ')}</td>
+									<td class="num">{fmtPct(m.wape, 1)}</td>
+									<td class="num">{fmtNum(m.mae, 2)}</td>
+									<td class="num">{m.bias != null && m.bias > 0 ? '+' : ''}{fmtPct(m.bias, 1)}</td>
+									<td class="num">{fmtInt(m.series_evaluated)}</td>
+									<td>
+										{#if m.method === bt.production_method}<span class="chip">In production</span>{/if}
+										{#if m.method === bt.best_method_by_wape && m.method !== bt.production_method}<span class="chip">Best on this holdout</span>{/if}
+									</td>
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+				<p class="border-t border-line px-4 py-2.5 text-xs text-ink-2">
+					{bt.basis} WAPE = {bt.definitions.WAPE}. Precision and recall ask: {bt.definitions.stockout_detection.charAt(0).toLowerCase() + bt.definitions.stockout_detection.slice(1)}
+				</p>
+			{/if}
+		</section>
 
 		<section class="panel">
 			<header class="panel-head">

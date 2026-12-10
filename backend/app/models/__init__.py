@@ -1,6 +1,7 @@
 """ORM models. Importing this package registers every table on ``Base.metadata``."""
 
 from app.models.base import Base
+from app.models.compliance import LegalEntity
 from app.models.identity import AuditLog, IdempotencyRecord, Role, SystemSetting, User
 from app.models.inventory import ConsumptionRecord, InventoryBatch, StockMovement, StockReservation
 from app.models.intelligence import DecisionBrief, ForecastRun, ForecastSnapshot, Recommendation, RecommendationRun
@@ -19,6 +20,7 @@ __all__ = [
     "ForecastSnapshot",
     "IdempotencyRecord",
     "InventoryBatch",
+    "LegalEntity",
     "Medicine",
     "PurchaseOrder",
     "PurchaseOrderItem",

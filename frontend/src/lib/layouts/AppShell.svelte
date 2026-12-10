@@ -6,13 +6,11 @@
 		Boxes,
 		Building,
 		CalendarClock,
-		ChartLine,
 		FlaskConical,
 		Hourglass,
 		LayoutDashboard,
 		LogOut,
 		Menu,
-		Settings,
 		ShoppingCart,
 		Sparkles,
 		TrendingDown,
@@ -48,17 +46,13 @@
 		},
 		{
 			label: 'Evaluate',
-			items: [
-				{ href: '/simulator', label: 'Scenario simulator', icon: FlaskConical },
-				{ href: '/analytics', label: 'Analytics', icon: ChartLine }
-			]
+			items: [{ href: '/simulator', label: 'Scenario simulator', icon: FlaskConical }]
 		},
 		{
 			label: 'Network',
 			items: [
 				{ href: '/facilities', label: 'Facilities', icon: Building },
-				{ href: '/inventory', label: 'Inventory', icon: Boxes },
-				{ href: '/settings', label: 'Settings & access', icon: Settings }
+				{ href: '/inventory', label: 'Inventory', icon: Boxes }
 			]
 		}
 	];

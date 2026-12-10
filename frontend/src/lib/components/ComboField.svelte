@@ -24,16 +24,27 @@
 	$effect(() => {
 		list.set(items);
 	});
+
+	// Show the selected item's label even when the value is set from outside (a deep link, or before the
+	// options finished loading). Typing updates the text through onInputValueChange and does not re-run this.
+	let inputValue = $state('');
+	$effect(() => {
+		inputValue = items.find((item) => item.value === value)?.label ?? '';
+	});
 </script>
 
 <Combobox.Root
 	collection={list.collection()}
 	value={value ? [value] : []}
+	{inputValue}
 	onValueChange={(details) => {
 		value = details.value[0] ?? '';
 		onchange?.(value);
 	}}
-	onInputValueChange={(details) => list.filter(details.inputValue)}
+	onInputValueChange={(details) => {
+		inputValue = details.inputValue;
+		list.filter(details.inputValue);
+	}}
 	onOpenChange={(details) => {
 		if (!details.open) list.filter('');
 	}}

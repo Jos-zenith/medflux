@@ -13,12 +13,15 @@ from app.api.deps import AuthUser, CurrentUser, DbSession, Paging, require
 from app.api.serializers import order_out, proposal_out
 from app.core.errors import BusinessRuleViolation, ConflictError, NotFoundError
 from app.core.permissions import CATALOGUE_MANAGE, FACILITY_MANAGE
-from app.models import Facility, Medicine, PurchaseOrder, StockPolicy, Supplier, TransferProposal, User
+from app.models import Facility, LegalEntity, Medicine, PurchaseOrder, StockPolicy, Supplier, TransferProposal, User
 from app.models.enums import OPEN_PO_STATUSES, RiskLevel
 from app.schemas.catalogue import (
     FacilityCreate,
+    FacilityEntityOut,
     FacilityOut,
     FacilityUpdate,
+    LegalEntityOut,
+    LegalEntityWithFacilitiesOut,
     MedicineCreate,
     MedicineOut,
     MedicineUpdate,
@@ -49,6 +52,11 @@ def _facility(db, facility_id: int) -> Facility:
     return facility
 
 
+def _require_entity(db, legal_entity_id: int | None) -> None:
+    if legal_entity_id is not None and db.get(LegalEntity, legal_entity_id) is None:
+        raise BusinessRuleViolation(f"Legal entity {legal_entity_id} does not exist.")
+
+
 def _medicine(db, medicine_id: int) -> Medicine:
     medicine = db.get(Medicine, medicine_id)
     if medicine is None:
@@ -76,6 +84,47 @@ def list_facilities(db: DbSession, _: AuthUser) -> list[FacilitySummaryOut]:
             )
         )
     return result
+
+
+def _entity_out(entity: LegalEntity) -> LegalEntityOut:
+    return LegalEntityOut.model_validate(entity)
+
+
+@router.get("/legal-entities", response_model=list[LegalEntityWithFacilitiesOut],
+            summary="Legal owners of facilities (transfers are routine only within one entity)")
+def list_legal_entities(db: DbSession, _: AuthUser) -> list[LegalEntityWithFacilitiesOut]:
+    facilities_by_entity: dict[int, list[dict]] = {}
+    for facility in db.scalars(select(Facility).where(Facility.legal_entity_id.is_not(None)).order_by(Facility.code)):
+        facilities_by_entity.setdefault(facility.legal_entity_id, []).append(
+            {"id": facility.id, "code": facility.code, "name": facility.name, "drug_licence_no": facility.drug_licence_no,
+             "district": facility.district}
+        )
+    return [
+        LegalEntityWithFacilitiesOut(**_entity_out(entity).model_dump(), facilities=facilities_by_entity.get(entity.id, []))
+        for entity in db.scalars(select(LegalEntity).order_by(LegalEntity.id))
+    ]
+
+
+@router.get("/facilities/{facility_id}/entity", response_model=FacilityEntityOut,
+            summary="Who legally owns this facility, and what that means for transfers")
+def facility_entity(facility_id: int, db: DbSession, _: AuthUser) -> FacilityEntityOut:
+    facility = _facility(db, facility_id)
+    entity = facility.legal_entity
+    if entity is None:
+        rule = "Ownership is not recorded, so this facility cannot take part in transfers until it is."
+    else:
+        rule = (
+            f"Routine rebalancing is allowed only with other facilities owned by {entity.name}. "
+            "Stock can reach or leave this facility from any other owner only through a patient-specific request."
+        )
+    return FacilityEntityOut(
+        facility_id=facility.id,
+        facility_name=facility.name,
+        drug_licence_no=facility.drug_licence_no,
+        district=facility.district,
+        entity=_entity_out(entity) if entity else None,
+        transfer_rule=rule,
+    )
 
 
 @router.get("/facilities/{facility_id}", summary="Facility detail: inventory, risk, expiry, transfers and orders")
@@ -121,12 +170,14 @@ def create_facility(
 ) -> FacilityOut:
     if db.scalar(select(Facility).where(Facility.code == body.code)):
         raise ConflictError(f"Facility code {body.code} already exists.")
+    _require_entity(db, body.legal_entity_id)
     facility = Facility(**body.model_dump(), is_active=True)
     db.add(facility)
     db.flush()
     record_audit(db, user_id=current.id, action="FACILITY_CREATED", entity_type="facility", entity_id=facility.id,
                  details=body.model_dump(mode="json"))
     db.commit()
+    db.refresh(facility)  # reload the joined legal-entity relationship (sessions do not expire on commit)
     return FacilityOut.model_validate(facility)
 
 
@@ -136,11 +187,13 @@ def update_facility(
 ) -> FacilityOut:
     facility = _facility(db, facility_id)
     changes = body.model_dump(exclude_none=True)
+    _require_entity(db, changes.get("legal_entity_id"))
     for name, value in changes.items():
         setattr(facility, name, value)
     record_audit(db, user_id=current.id, action="FACILITY_UPDATED", entity_type="facility", entity_id=facility.id,
                  details=body.model_dump(mode="json", exclude_none=True))
     db.commit()
+    db.refresh(facility)  # an ownership change must show the new owner, not the relationship loaded before
     return FacilityOut.model_validate(facility)
 
 

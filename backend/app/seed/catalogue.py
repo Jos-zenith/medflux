@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.models.enums import FacilityType, StorageRequirement
+from app.models.enums import EntityType, FacilityType, Jurisdiction, StorageRequirement
 
 R, C, F = StorageRequirement.ROOM_TEMPERATURE, StorageRequirement.COOL_DRY, StorageRequirement.REFRIGERATED
 
@@ -92,13 +92,35 @@ class FacilitySeed:
     has_cold_chain: bool
     scale: float
     profile: str  # SHORTAGE_PRONE | OVERSUPPLY | NORMAL | MATERNITY | OUTBREAK | SUPPLIER_DELAY | DATA_GAPS | REMOTE
+    entity: str = "COUNTY-HEALTH"  # key into LEGAL_ENTITIES: who legally owns the facility's stock
+
+
+@dataclass(frozen=True)
+class LegalEntitySeed:
+    key: str
+    name: str
+    entity_type: EntityType
+    jurisdiction: Jurisdiction
+    gstin: str | None
+    tax_id: str | None = None
+
+
+# Ownership of the simulated network. Registration numbers are obviously fictional placeholders.
+# FAC-01..FAC-03 (the A/B/C scenario) and every other facility but one belong to the county network, so
+# routine rebalancing works across them exactly as before. Lakeside Mission Hospital (FAC-04) is
+# independently owned: it is "Facility D", the cross-entity case that the compliance layer must block.
+LEGAL_ENTITIES: list[LegalEntitySeed] = [
+    LegalEntitySeed("COUNTY-HEALTH", "County Health Network (Simulated)", EntityType.GOVT_NETWORK, Jurisdiction.IN, "SIM-GSTIN-0001"),
+    LegalEntitySeed("LAKESIDE-TRUST", "Lakeside Mission Hospital Trust (Simulated)", EntityType.INDEPENDENT, Jurisdiction.IN, "SIM-GSTIN-0002"),
+]
+LEGAL_ENTITY_KEYS = {entity.key for entity in LEGAL_ENTITIES}
 
 
 FACILITIES: list[FacilitySeed] = [
     FacilitySeed("FAC-01", "Harbourview General Hospital", FacilityType.REFERRAL_HOSPITAL, "Central", "1 Harbour Road (simulated)", -1.000, 36.800, True, 2.4, "SHORTAGE_PRONE"),
     FacilitySeed("FAC-02", "Northfield District Hospital", FacilityType.DISTRICT_HOSPITAL, "North", "14 Mill Lane (simulated)", -0.560, 36.880, True, 1.0, "OVERSUPPLY"),
     FacilitySeed("FAC-03", "Eastbrook County Hospital", FacilityType.DISTRICT_HOSPITAL, "East", "3 Brook Street (simulated)", -1.050, 37.300, True, 1.3, "NORMAL"),
-    FacilitySeed("FAC-04", "Lakeside Mission Hospital", FacilityType.DISTRICT_HOSPITAL, "South-West", "Lakeshore Drive (simulated)", -1.450, 36.620, True, 1.1, "NORMAL"),
+    FacilitySeed("FAC-04", "Lakeside Mission Hospital", FacilityType.DISTRICT_HOSPITAL, "South-West", "Lakeshore Drive (simulated)", -1.450, 36.620, True, 1.1, "NORMAL", entity="LAKESIDE-TRUST"),
     FacilitySeed("FAC-05", "Hillcrest Maternity Hospital", FacilityType.SPECIALIST_HOSPITAL, "Central", "22 Crest Avenue (simulated)", -0.880, 36.700, True, 0.8, "MATERNITY"),
     FacilitySeed("FAC-06", "Westgate Health Centre", FacilityType.HEALTH_CENTRE, "West", "Gate Road (simulated)", -1.120, 36.420, True, 0.45, "NORMAL"),
     FacilitySeed("FAC-07", "Southbank Community Clinic", FacilityType.CLINIC, "South", "Riverside Way (simulated)", -1.380, 36.980, False, 0.35, "OUTBREAK"),

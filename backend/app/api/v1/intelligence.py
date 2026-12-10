@@ -25,6 +25,23 @@ router = APIRouter(tags=["intelligence"])
 
 Runner = Annotated[CurrentUser, Depends(require(INTELLIGENCE_RUN))]
 
+ACCURACY_DEFINITIONS = {
+    "MAE": "mean absolute error per series-day over the holdout (units/day)",
+    "WAPE": "Σ|actual − forecast| ÷ Σ actual",
+    "bias": "Σ(forecast − actual) ÷ Σ actual (positive = over-forecast)",
+    "stockout_detection": "Would the method have flagged a stockout within the holdout, given usable stock at its start?",
+}
+
+
+def _latest_backtest(db) -> tuple[ForecastRun, dict]:
+    run = db.scalar(select(ForecastRun).order_by(ForecastRun.id.desc()).limit(1))
+    if run is None:
+        raise NotFoundError("No forecast run yet.")
+    backtest = (run.summary or {}).get("backtest")
+    if backtest is None:
+        raise NotFoundError(f"Forecast run {run.id} has no backtest.")
+    return run, backtest
+
 
 # --- Forecasts ------------------------------------------------------------------------------------
 
@@ -62,12 +79,35 @@ def forecast_accuracy(db: DbSession, _: AuthUser) -> dict[str, Any]:
         "as_of": run.as_of_date.isoformat(),
         "backtest": (run.summary or {}).get("backtest"),
         "history_window": (run.summary or {}).get("history_window"),
-        "definitions": {
-            "MAE": "mean absolute error per series-day over the holdout (units/day)",
-            "WAPE": "Σ|actual − forecast| ÷ Σ actual",
-            "bias": "Σ(forecast − actual) ÷ Σ actual (positive = over-forecast)",
-            "stockout_detection": "Would the method have flagged a stockout within the holdout, given usable stock at its start?",
-        },
+        "definitions": ACCURACY_DEFINITIONS,
+    }
+
+
+@router.get("/backtest/summary", summary="Measured forecast accuracy: WAPE, bias and stockout precision/recall")
+def backtest_summary(db: DbSession, _: AuthUser) -> dict[str, Any]:
+    """The latest run's holdout backtest, shaped for display.
+
+    Every figure is read from the stored backtest, never estimated. Accuracy is measured on the simulated
+    consumption history, so it says how well each method predicts *this dataset*, not a real network; the
+    per-series confidence badge is a separate, rule-based signal and is not this number.
+    """
+    run, backtest = _latest_backtest(db)
+    production = next((m for m in backtest["methods"] if m["method"] == backtest["production_method"]), None)
+    return {
+        "forecast_run_id": run.id,
+        "as_of": run.as_of_date.isoformat(),
+        "holdout_days": backtest["holdout_days"],
+        "production_method": backtest["production_method"],
+        "best_method_by_wape": backtest["best_method_by_wape"],
+        "production": production,
+        "methods": backtest["methods"],
+        "stockout_detection": backtest["stockout_detection"],
+        "basis": (
+            f"Each method is fitted on history before the last {backtest['holdout_days']} days and scored on those "
+            "days of simulated consumption."
+        ),
+        "definitions": ACCURACY_DEFINITIONS,
+        "simulated_data": True,
     }
 
 
@@ -239,10 +279,20 @@ def generate_brief(body: BriefRequest, db: DbSession, current: Runner) -> BriefO
 
 @router.get("/decisions/briefs", response_model=Page[BriefOut])
 def list_briefs(
-    db: DbSession, paging: Paging, _: AuthUser, facility_id: int | None = None, medicine_id: int | None = None
+    db: DbSession,
+    paging: Paging,
+    _: AuthUser,
+    facility_id: int | None = None,
+    medicine_id: int | None = None,
+    recommendation_id: int | None = None,
 ) -> Page[BriefOut]:
     rows, total = decision_intelligence.list_briefs(
-        db, facility_id=facility_id, medicine_id=medicine_id, limit=paging.limit, offset=paging.offset
+        db,
+        facility_id=facility_id,
+        medicine_id=medicine_id,
+        recommendation_id=recommendation_id,
+        limit=paging.limit,
+        offset=paging.offset,
     )
     return Page(items=[brief_out(b) for b in rows], total=total, limit=paging.limit, offset=paging.offset)
 

@@ -8,6 +8,7 @@ from sqlalchemy import Boolean, CheckConstraint, Float, ForeignKey, Integer, Num
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, CreatedAtMixin, enum_column
+from app.models.compliance import LegalEntity
 from app.models.enums import FacilityType, StorageRequirement
 
 
@@ -24,6 +25,16 @@ class Facility(CreatedAtMixin, Base):
     longitude: Mapped[float] = mapped_column(Float, nullable=False)
     has_cold_chain: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    # Compliance: who legally owns this facility's stock. NULL = not recorded, which blocks transfers.
+    legal_entity_id: Mapped[int | None] = mapped_column(ForeignKey("legal_entities.id"), index=True)
+    drug_licence_no: Mapped[str | None] = mapped_column(String(40))
+    district: Mapped[str | None] = mapped_column(String(80))
+
+    legal_entity: Mapped[LegalEntity | None] = relationship(lazy="joined")
+
+    @property
+    def legal_entity_name(self) -> str | None:
+        return self.legal_entity.name if self.legal_entity else None
 
 
 class Medicine(CreatedAtMixin, Base):

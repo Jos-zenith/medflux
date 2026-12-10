@@ -10,7 +10,7 @@ from sqlalchemy import JSON, CheckConstraint, Date, DateTime, ForeignKey, Intege
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.models.base import Base, CreatedAtMixin, enum_column
-from app.models.enums import TransferMode, TransferStatus
+from app.models.enums import LegalityMode, TransferMode, TransferStatus
 from app.models.inventory import InventoryBatch
 from app.models.network import Facility, Medicine
 
@@ -33,6 +33,8 @@ class TransferProposal(CreatedAtMixin, Base):
         enum_column(TransferStatus, "transfer_status"), nullable=False, index=True
     )
     quantity: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Set by the engine when the proposal is created. NULL only for records that pre-date the legality check.
+    legality_mode: Mapped[LegalityMode | None] = mapped_column(enum_column(LegalityMode, "legality_mode"))
     transit_days: Mapped[int] = mapped_column(Integer, nullable=False)
     transport_cost: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     expected_arrival_date: Mapped[date | None] = mapped_column(Date)

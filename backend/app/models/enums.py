@@ -19,6 +19,27 @@ class FacilityType(StrEnum):
     CLINIC = "CLINIC"
 
 
+class EntityType(StrEnum):
+    """Kind of legal owner of a facility's stock (who holds the licence, who is invoiced)."""
+
+    GOVT_NETWORK = "GOVT_NETWORK"
+    PRIVATE_GROUP = "PRIVATE_GROUP"
+    INDEPENDENT = "INDEPENDENT"
+
+
+class Jurisdiction(StrEnum):
+    IN = "IN"
+    US = "US"
+
+
+class LegalityMode(StrEnum):
+    """How stock may move between two facilities, decided by who owns them (compliance layer)."""
+
+    SAME_ENTITY = "SAME_ENTITY"  # one legal entity: routine rebalancing is permitted
+    CROSS_ENTITY_PATIENT = "CROSS_ENTITY_PATIENT"  # different entities: only for an open patient-specific request
+    CROSS_ENTITY_BLOCKED = "CROSS_ENTITY_BLOCKED"  # different entities, no patient request: nothing may move
+
+
 class StorageRequirement(StrEnum):
     ROOM_TEMPERATURE = "ROOM_TEMPERATURE"
     COOL_DRY = "COOL_DRY"

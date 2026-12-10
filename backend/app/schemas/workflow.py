@@ -12,6 +12,7 @@ from app.engine.simulation import SimulationOverrides
 from app.models.enums import (
     BriefGenerator,
     Confidence,
+    LegalityMode,
     Priority,
     PurchaseOrderStatus,
     RecommendationStatus,
@@ -111,6 +112,7 @@ class ProposalOut(Schema):
     mode: TransferMode
     status: TransferStatus
     quantity: int
+    legality_mode: LegalityMode | None = None
     transit_days: int
     transport_cost: float
     expected_arrival_date: date | None

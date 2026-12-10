@@ -17,6 +17,14 @@
 	<div class="flex flex-wrap items-center gap-2">
 		<RiskBadge level={detail.risk_level} />
 		<ConfidenceBadge level={detail.confidence} />
+		{#if c.backtest_wape !== null}
+			<span
+				class="chip tnum"
+				title="How far this series’ forecast was from its own actual demand over a held-out recent window (WAPE, lower is better). Confidence is a rating that uses this error together with data quality; the error itself is the measured accuracy."
+			>
+				Backtest error {fmtPct(c.backtest_wape)} WAPE
+			</span>
+		{/if}
 		{#each detail.data_quality.flags as flag (flag.code + flag.message)}
 			<span class="chip" title={flag.message}>
 				<TriangleExclamationPoint size={11} class={flag.severity === 'critical' ? 'text-risk-critical' : 'text-risk-high'} />

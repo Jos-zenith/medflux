@@ -23,7 +23,9 @@ from app.models import (
 )
 from app.models.enums import (
     OPEN_PO_STATUSES,
+    PRIORITY_ORDER,
     EngineName,
+    Priority,
     PurchaseOrderStatus,
     RecommendationStatus,
     RecommendationType,
@@ -141,6 +143,103 @@ def run_procurement(db: Session, *, user_id: int | None) -> RecommendationRun:
         details={k: v for k, v in run.summary.items() if k != "suppressed_by_open_orders"},
     )
     return run
+
+
+def order_by_date(as_of: date, days_until_stockout: int | None, lead_time_days: int | None) -> tuple[date | None, int]:
+    """Latest day an order can be placed and still arrive before the projected stock-out.
+
+    Returns ``(date, days_short)``: ``days_short`` is how many days of stock-out cannot be avoided because the
+    supplier's lead time is longer than the cover that remains (0 when the order can still arrive in time).
+    No date is given when no stock-out is projected within the horizon.
+    """
+    if days_until_stockout is None or lead_time_days is None:
+        return None, 0
+    slack = days_until_stockout - lead_time_days
+    return as_of + timedelta(days=max(0, slack)), max(0, -slack)
+
+
+def recommendation_row(rec: Recommendation, as_of: date) -> dict:
+    """One procurement recommendation reduced to what the planner reads: gross need, transfer offset, net order."""
+    evidence = rec.evidence or {}
+    calculation = evidence.get("calculation") or {}
+    redistribution = calculation.get("redistribution") or {}
+    supplier = evidence.get("supplier") or {}
+    medicine = evidence.get("medicine") or {}
+    lead_time = supplier.get("lead_time_days")
+    days_until_stockout = (calculation.get("urgency") or {}).get("days_until_stockout")
+    offset = int(redistribution.get("offset_units") or 0)
+    net = int(redistribution.get("net_order_if_transfer_approved", rec.quantity))
+    by_date, days_short = order_by_date(as_of, days_until_stockout, lead_time)
+    unit_cost = float(medicine.get("unit_cost") or 0)
+    return {
+        "id": rec.id,
+        "status": rec.status.value,
+        "priority": rec.priority.value,
+        "facility": {"id": rec.facility.id, "name": rec.facility.name},
+        "medicine": {"id": rec.medicine.id, "name": rec.medicine.display_name, "unit": rec.medicine.unit},
+        "gross_need": rec.quantity,
+        "transfer_offset": offset,
+        "net_order": net,
+        "supplier": {"id": supplier.get("id"), "name": supplier.get("name")} if supplier else None,
+        "lead_time_days": lead_time,
+        "days_until_stockout": days_until_stockout,
+        "order_by_date": by_date.isoformat() if by_date else None,
+        "days_short": days_short,
+        "estimated_value": round(rec.quantity * unit_cost, 2),
+        "net_estimated_value": round(net * unit_cost, 2),
+        "explanation": rec.explanation,
+        "created_at": rec.created_at.isoformat(),
+    }
+
+
+def ranked_rows(recommendations: list[Recommendation], as_of: date) -> list[dict]:
+    """Planner rows, most urgent first: priority, then the soonest projected stock-out, then the largest net order.
+
+    Procurement recommendations carry no score, so the generic ordering would fall back to newest-first, which has
+    nothing to do with how soon a facility runs out.
+    """
+    rows = [recommendation_row(rec, as_of) for rec in recommendations]
+    rows.sort(
+        key=lambda r: (
+            PRIORITY_ORDER[Priority(r["priority"])],
+            r["days_until_stockout"] is None,
+            r["days_until_stockout"] if r["days_until_stockout"] is not None else 0,
+            -r["net_order"],
+            r["id"],
+        )
+    )
+    return rows
+
+
+def recommendation_detail(db: Session, rec: Recommendation, as_of: date) -> dict:
+    """Row plus the full calculation, the transfers that offset it, and any order already raised from it."""
+    if rec.type != RecommendationType.PROCUREMENT:
+        raise NotFoundError(f"Procurement recommendation {rec.id} not found.")
+    evidence = rec.evidence or {}
+    reference = ((evidence.get("calculation") or {}).get("redistribution") or {}).get("reference") or {}
+    transfer_ids = list(reference.get("recommendation_ids") or [])
+    transfers = []
+    if transfer_ids:
+        for transfer in db.scalars(select(Recommendation).where(Recommendation.id.in_(transfer_ids)).order_by(Recommendation.id)):
+            transfers.append(
+                {
+                    "id": transfer.id,
+                    "status": transfer.status.value,
+                    "quantity": transfer.quantity,
+                    "source_facility": {"id": transfer.source_facility.id, "name": transfer.source_facility.name}
+                    if transfer.source_facility
+                    else None,
+                    "title": transfer.title,
+                }
+            )
+    order = db.scalar(select(PurchaseOrder).where(PurchaseOrder.recommendation_id == rec.id).order_by(PurchaseOrder.id.desc()).limit(1))
+    return {
+        **recommendation_row(rec, as_of),
+        "evidence": evidence,
+        "transfers": transfers,
+        "purchase_order": {"id": order.id, "po_number": order.po_number, "status": order.status.value} if order else None,
+        "dismissal": evidence.get("dismissal"),
+    }
 
 
 def create_purchase_order(

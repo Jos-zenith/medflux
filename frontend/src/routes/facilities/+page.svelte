@@ -1,15 +1,16 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { Pencil, Snowflake } from '@lucide/svelte';
+	import { Pencil, Scale, Snowflake } from '@lucide/svelte';
 	import { api } from '$lib/api/client';
 	import { clearLookups } from '$lib/api/lookups';
 	import { Resource } from '$lib/api/resource.svelte';
-	import type { FacilitySummary } from '$lib/api/types';
+	import type { FacilitySummary, LegalEntityWithFacilities } from '$lib/api/types';
 	import RiskBar from '$lib/charts/RiskBar.svelte';
 	import ErrorState from '$lib/components/ErrorState.svelte';
 	import Loading from '$lib/components/Loading.svelte';
 	import Modal from '$lib/components/Modal.svelte';
 	import PageHeader from '$lib/components/PageHeader.svelte';
+	import SelectField from '$lib/components/SelectField.svelte';
 	import { sentenceCase } from '$lib/format';
 	import { PERMISSIONS, session } from '$lib/session.svelte';
 	import { notify } from '$lib/toast';
@@ -20,14 +21,29 @@
 		void list.load();
 	});
 
+	// Who owns each facility decides which transfers are legal, so the owner is editable here (and audited).
+	const entities = new Resource(() => api.get<LegalEntityWithFacilities[]>('/legal-entities'));
+	$effect(() => {
+		void session.revision;
+		void entities.load();
+	});
+	const entityItems = $derived((entities.data ?? []).map((e) => ({ value: String(e.id), label: e.name })));
+
 	let editing = $state<FacilitySummary | null>(null);
 	let editOpen = $state(false);
-	let form = $state({ name: '', region: '', address: '', has_cold_chain: true, is_active: true });
+	let form = $state({ name: '', region: '', address: '', has_cold_chain: true, is_active: true, legal_entity_id: '' });
 	let saving = $state(false);
 
 	function edit(facility: FacilitySummary) {
 		editing = facility;
-		form = { name: facility.name, region: facility.region, address: facility.address, has_cold_chain: facility.has_cold_chain, is_active: facility.is_active };
+		form = {
+			name: facility.name,
+			region: facility.region,
+			address: facility.address,
+			has_cold_chain: facility.has_cold_chain,
+			is_active: facility.is_active,
+			legal_entity_id: facility.legal_entity_id ? String(facility.legal_entity_id) : ''
+		};
 		editOpen = true;
 	}
 
@@ -36,8 +52,10 @@
 		if (!editing) return;
 		saving = true;
 		try {
-			await api.patch(`/facilities/${editing.id}`, form);
-			notify.success('Facility updated', form.name);
+			const { legal_entity_id, ...rest } = form;
+			const ownerChanged = legal_entity_id !== '' && legal_entity_id !== String(editing.legal_entity_id ?? '');
+			await api.patch(`/facilities/${editing.id}`, ownerChanged ? { ...rest, legal_entity_id: Number(legal_entity_id) } : rest);
+			notify.success('Facility updated', ownerChanged ? `${form.name} · owner changed, so transfer legality is re-checked on the next run` : form.name);
 			editOpen = false;
 			clearLookups();
 			session.touch();
@@ -72,6 +90,14 @@
 							<a href="/facilities/{facility.id}" class="hover:underline">{facility.name}</a>
 						</h2>
 						<p class="text-xs text-ink-2">{facility.region} region · {facility.address}</p>
+						<p class="mt-1 flex items-center gap-1 text-xs {facility.legal_entity_name ? 'text-ink-2' : 'text-risk-critical-ink'}">
+							<Scale size={12} class="shrink-0" />
+							{#if facility.legal_entity_name}
+								Owned by {facility.legal_entity_name}
+							{:else}
+								Owner not recorded: transfers are blocked
+							{/if}
+						</p>
 					</div>
 					<div class="flex shrink-0 items-center gap-1">
 						{#if facility.has_cold_chain}
@@ -110,6 +136,10 @@
 		<div class="field">
 			<label class="label" for="f-address">Address</label>
 			<input id="f-address" class="input" bind:value={form.address} />
+		</div>
+		<div>
+			<SelectField items={entityItems} bind:value={form.legal_entity_id} label="Legal entity (owner)" placeholder="Choose the owning entity" />
+			<p class="hint mt-1">Stock moves routinely only between facilities under the same legal entity. Changing the owner is written to the audit log and applies from the next legality check, including when a pending transfer is approved.</p>
 		</div>
 		<label class="flex items-center gap-2 text-sm"><input type="checkbox" class="check" bind:checked={form.has_cold_chain} /> Cold-chain storage available</label>
 		<label class="flex items-center gap-2 text-sm"><input type="checkbox" class="check" bind:checked={form.is_active} /> Active in the network</label>

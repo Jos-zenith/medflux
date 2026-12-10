@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from pydantic import Field
 
-from app.models.enums import FacilityType, StorageRequirement
+from app.models.enums import EntityType, FacilityType, Jurisdiction, StorageRequirement
 from app.schemas.common import Schema
 
 
@@ -19,6 +19,33 @@ class FacilityOut(Schema):
     longitude: float
     has_cold_chain: bool
     is_active: bool
+    legal_entity_id: int | None = None
+    legal_entity_name: str | None = None
+    drug_licence_no: str | None = None
+    district: str | None = None
+
+
+class LegalEntityOut(Schema):
+    id: int
+    name: str
+    entity_type: EntityType
+    jurisdiction: Jurisdiction
+    gstin: str | None
+    tax_id: str | None
+
+
+class LegalEntityWithFacilitiesOut(LegalEntityOut):
+    facilities: list[dict]
+
+
+class FacilityEntityOut(Schema):
+    facility_id: int
+    facility_name: str
+    drug_licence_no: str | None
+    district: str | None
+    entity: LegalEntityOut | None
+    # Plain-language consequence for transfers (what the legality check will do for this facility).
+    transfer_rule: str
 
 
 class FacilityCreate(Schema):
@@ -30,6 +57,9 @@ class FacilityCreate(Schema):
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
     has_cold_chain: bool = True
+    legal_entity_id: int | None = None
+    drug_licence_no: str | None = Field(None, max_length=40)
+    district: str | None = Field(None, max_length=80)
 
 
 class FacilityUpdate(Schema):
@@ -41,6 +71,9 @@ class FacilityUpdate(Schema):
     longitude: float | None = Field(None, ge=-180, le=180)
     has_cold_chain: bool | None = None
     is_active: bool | None = None
+    legal_entity_id: int | None = None
+    drug_licence_no: str | None = Field(None, max_length=40)
+    district: str | None = Field(None, max_length=80)
 
 
 class MedicineOut(Schema):

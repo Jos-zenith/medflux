@@ -12,6 +12,7 @@
 	import PageHeader from '$lib/components/PageHeader.svelte';
 	import ReasonDialog from '$lib/components/ReasonDialog.svelte';
 	import RiskBadge from '$lib/components/RiskBadge.svelte';
+	import LegalityBadge from '$lib/components/LegalityBadge.svelte';
 	import StatusBadge from '$lib/components/StatusBadge.svelte';
 	import TransferEvidence from '$lib/components/TransferEvidence.svelte';
 	import { actionLabel, fmtDate, fmtDateTime, fmtDays, fmtInt, fmtNum, fmtValue } from '$lib/format';
@@ -55,7 +56,8 @@
 				reject: ['Transfer rejected', 'No stock was reserved or moved.'],
 				cancel: ['Transfer cancelled', 'Any reservations were released.']
 			} as const;
-			notify.success(...messages[action]);
+			const [title, description] = messages[action];
+			notify.success(title, description);
 			confirmOpen = false;
 			session.touch();
 		} catch (error) {
@@ -126,6 +128,7 @@
 		{#snippet meta()}
 			<p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-ink-2">
 				<StatusBadge status={p.status} />
+				<LegalityBadge mode={p.legality_mode} />
 				<a class="hover:underline" href="/facilities/{p.source_facility.id}">{p.source_facility.name}</a>
 				<ArrowRight size={13} />
 				<a class="hover:underline" href="/facilities/{p.destination_facility.id}">{p.destination_facility.name}</a>

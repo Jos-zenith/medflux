@@ -7,6 +7,8 @@ export type Priority = 'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW';
 export type TransferStatus = 'PENDING_APPROVAL' | 'APPROVED' | 'REJECTED' | 'COMPLETED' | 'CANCELLED';
 export type OrderStatus = 'DRAFT' | 'SUBMITTED' | 'CONFIRMED' | 'RECEIVED' | 'CANCELLED';
 export type RecommendationType = 'TRANSFER' | 'PROCUREMENT';
+/** Who may move stock between two facilities, decided by who owns each (compliance layer). */
+export type LegalityMode = 'SAME_ENTITY' | 'CROSS_ENTITY_PATIENT' | 'CROSS_ENTITY_BLOCKED';
 export type RecommendationStatus = 'OPEN' | 'ACCEPTED' | 'DISMISSED' | 'SUPERSEDED' | 'EXPIRED';
 export type MovementType =
 	| 'OPENING_BALANCE'
@@ -108,6 +110,34 @@ export interface Facility {
 	longitude: number;
 	has_cold_chain: boolean;
 	is_active: boolean;
+	legal_entity_id: number | null;
+	legal_entity_name: string | null;
+	drug_licence_no: string | null;
+	district: string | null;
+}
+
+export interface LegalEntity {
+	id: number;
+	name: string;
+	entity_type: 'GOVT_NETWORK' | 'PRIVATE_GROUP' | 'INDEPENDENT';
+	jurisdiction: 'IN' | 'US';
+	gstin: string | null;
+	tax_id: string | null;
+}
+
+export interface LegalEntityWithFacilities extends LegalEntity {
+	facilities: { id: number; code: string; name: string; drug_licence_no: string | null; district: string | null }[];
+}
+
+export interface Legality {
+	mode: LegalityMode;
+	permits_transfer: boolean;
+	reason: string;
+	detail: string;
+	donor_entity: string | null;
+	recipient_entity: string | null;
+	patient_request_id: number | null;
+	quantity_cap: number | null;
 }
 
 export interface FacilitySummary extends Facility {
@@ -498,6 +528,7 @@ export interface TransferCandidate {
 	} | null;
 	unavoidable_shortfall_units: number;
 	arrival_date: string | null;
+	legality: Legality | null;
 	validated_as_of?: string;
 	recommended_quantity?: number;
 }
@@ -513,6 +544,7 @@ export interface AlternativeDonor {
 	transit_days: number | null;
 	transport_cost: number | null;
 	rejection_reasons: string[];
+	legality_mode: LegalityMode | null;
 }
 
 export interface ProcurementCalculation {
@@ -537,7 +569,7 @@ export interface ProcurementCalculation {
 	};
 	reorder_quantity: { formula: string; raw: number; value: number };
 	urgency: { days_until_stockout: number | null; rule: string; reason: string };
-	open_orders: { po_number: string; quantity: number; expected_date: string }[];
+	open_orders: { reference: string; quantity: number; eta: string; overdue: boolean }[];
 	redistribution: {
 		offset_units: number;
 		reference: { recommendation_ids: number[]; donors: string[] };
@@ -600,6 +632,7 @@ export interface Proposal {
 	mode: 'SHORTAGE' | 'WASTAGE_PREVENTION';
 	status: TransferStatus;
 	quantity: number;
+	legality_mode: LegalityMode | null;
 	transit_days: number | null;
 	transport_cost: number | null;
 	expected_arrival_date: string | null;
@@ -663,6 +696,21 @@ export interface PurchaseOrder {
 
 // --- Decision briefs -----------------------------------------------------------------------------
 
+/** The transfer a brief is about, as re-verified against current stock when the brief was generated. */
+export interface BriefTransfer {
+	mode: 'SHORTAGE' | 'WASTAGE_PREVENTION';
+	donor_id: number;
+	donor_name: string;
+	recipient_id: number;
+	recipient_name: string;
+	quantity: number;
+	binding_constraint: string | null;
+	checks: ConstraintCheck[];
+	arrival_date: string | null;
+	transit_days: number | null;
+	transport_cost: number | null;
+}
+
 export interface BriefContent {
 	headline: string;
 	situation: string;
@@ -675,6 +723,7 @@ export interface BriefContent {
 	approval: { requires_approval: boolean; approver_roles: string[]; statement: string };
 	confidence: ConfidenceDetail;
 	counterfactual: ScenarioSummary[];
+	transfer?: BriefTransfer | null;
 	disclaimer: string;
 	as_of: string;
 	simulated_data: boolean;
@@ -920,4 +969,71 @@ export interface SettingsData {
 	seed: number;
 	environment: string;
 	llm_narration: NarrationStatus;
+}
+
+// --- Forecast accuracy (backtest) ----------------------------------------------------------------
+
+export interface MethodScore {
+	method: string;
+	mae: number | null;
+	wape: number | null;
+	bias: number | null;
+	series_evaluated: number;
+}
+
+export interface BacktestSummary {
+	forecast_run_id: number;
+	as_of: string;
+	holdout_days: number;
+	production_method: string;
+	best_method_by_wape: string | null;
+	production: MethodScore | null;
+	methods: MethodScore[];
+	stockout_detection: {
+		horizon_days: number;
+		true_positive: number;
+		false_positive: number;
+		false_negative: number;
+		true_negative: number;
+		precision: number | null;
+		recall: number | null;
+		method: string;
+	};
+	basis: string;
+	definitions: Record<string, string>;
+	simulated_data: boolean;
+}
+
+// --- Procurement planner -------------------------------------------------------------------------
+
+export interface ProcurementRow {
+	id: number;
+	status: RecommendationStatus;
+	priority: Priority;
+	facility: Ref;
+	medicine: MedicineRef;
+	/** Order quantity the engine needs before any transfer is counted. */
+	gross_need: number;
+	/** Units that open transfer recommendations could supply instead of buying. */
+	transfer_offset: number;
+	/** What is left to buy if those transfers are approved. */
+	net_order: number;
+	supplier: { id: number | null; name: string | null } | null;
+	lead_time_days: number | null;
+	days_until_stockout: number | null;
+	order_by_date: string | null;
+	/** Days of stock-out that the supplier lead time makes unavoidable. */
+	days_short: number;
+	estimated_value: number;
+	net_estimated_value: number;
+	explanation: string;
+	created_at: string;
+}
+
+export interface ProcurementDetail extends ProcurementRow {
+	evidence: RecommendationEvidence;
+	transfers: { id: number; status: RecommendationStatus; quantity: number; source_facility: Ref | null; title: string }[];
+	purchase_order: { id: number; po_number: string; status: OrderStatus } | null;
+	dismissal: { reason: string; by: number; at: string } | null;
+	simulated_data: boolean;
 }

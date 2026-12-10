@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
-	import { ArrowLeft, Snowflake } from '@lucide/svelte';
+	import { ArrowLeft, Scale, Snowflake } from '@lucide/svelte';
 	import { api } from '$lib/api/client';
 	import { Resource } from '$lib/api/resource.svelte';
 	import type { ExpiryAssessment, Facility, Proposal, PurchaseOrder, RiskCounts, SeriesRow } from '$lib/api/types';
@@ -60,6 +60,15 @@
 		{#snippet meta()}
 			<div class="mt-2 flex flex-wrap gap-2">
 				{#if d.facility.has_cold_chain}<span class="chip"><Snowflake size={11} /> Cold chain</span>{/if}
+				{#if d.facility.legal_entity_name}
+					<span class="chip" title="Stock moves routinely only between facilities under the same legal entity.">
+						<Scale size={11} /> {d.facility.legal_entity_name}{d.facility.drug_licence_no ? ` · licence ${d.facility.drug_licence_no}` : ''}
+					</span>
+				{:else}
+					<span class="chip" style:color="var(--color-risk-critical-ink)" title="Without a recorded owner, every transfer involving this facility is blocked.">
+						<Scale size={11} /> Owner not recorded
+					</span>
+				{/if}
 				{#each d.staff as person (person.id)}<span class="chip">{person.name} · {person.role}</span>{/each}
 			</div>
 		{/snippet}

@@ -12,6 +12,7 @@ from datetime import date, timedelta
 
 import numpy as np
 
+from app.engine.compliance import PatientNeed
 from app.engine.params import EngineParameters
 from app.engine.projection import Lot
 from app.models.enums import StorageRequirement
@@ -26,6 +27,11 @@ class FacilityNode:
     latitude: float
     longitude: float
     has_cold_chain: bool
+    # Compliance: who legally owns the facility's stock (None = not recorded, which blocks transfers).
+    legal_entity_id: int | None = None
+    legal_entity_name: str | None = None
+    drug_licence_no: str | None = None
+    district: str | None = None
 
 
 @dataclass(frozen=True)
@@ -155,6 +161,8 @@ class NetworkState:
     demand: dict[tuple[int, int], float] = field(default_factory=dict)
     # Per-series backtest WAPE of the production method, used for confidence.
     series_wape: dict[tuple[int, int], float] = field(default_factory=dict)
+    # Open patient-specific requests (compliance layer). Empty until the request workflow supplies them.
+    patient_needs: list[PatientNeed] = field(default_factory=list)
 
     @property
     def history_end(self) -> date:
@@ -180,4 +188,5 @@ class NetworkState:
             series={key: copy.deepcopy(self.series[key]) for key in keys},
             demand={key: self.demand[key] for key in keys if key in self.demand},
             series_wape={key: self.series_wape[key] for key in keys if key in self.series_wape},
+            patient_needs=list(self.patient_needs),
         )

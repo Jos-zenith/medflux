@@ -11,10 +11,19 @@ from app.models.enums import StorageRequirement
 AS_OF = date(2026, 12, 1)
 
 # Two facilities ~50 km apart (transit: 1 dispatch day + 1 driving day = 2 days) and a remote one.
-FACILITY_A = FacilityNode(1, "FAC-A", "Facility A", "REFERRAL_HOSPITAL", -1.000, 36.800, True)
-FACILITY_B = FacilityNode(2, "FAC-B", "Facility B", "DISTRICT_HOSPITAL", -1.350, 36.950, True)
-FACILITY_C = FacilityNode(3, "FAC-C", "Facility C", "HEALTH_CENTRE", -1.100, 36.900, False)
-FACILITY_FAR = FacilityNode(4, "FAC-F", "Facility Far", "CLINIC", -6.000, 39.000, True)
+# A, B, C and Far belong to one legal entity, so routine rebalancing between them is permitted.
+OWNER = {"legal_entity_id": 1, "legal_entity_name": "Test Health Network"}
+FACILITY_A = FacilityNode(1, "FAC-A", "Facility A", "REFERRAL_HOSPITAL", -1.000, 36.800, True, **OWNER, drug_licence_no="DL-A")
+FACILITY_B = FacilityNode(2, "FAC-B", "Facility B", "DISTRICT_HOSPITAL", -1.350, 36.950, True, **OWNER, drug_licence_no="DL-B")
+FACILITY_C = FacilityNode(3, "FAC-C", "Facility C", "HEALTH_CENTRE", -1.100, 36.900, False, **OWNER)
+FACILITY_FAR = FacilityNode(4, "FAC-F", "Facility Far", "CLINIC", -6.000, 39.000, True, **OWNER)
+# Independently owned, ~25 km from A: logistically an ideal donor, legally a different entity.
+FACILITY_PRIVATE = FacilityNode(
+    5, "FAC-P", "Facility Private", "DISTRICT_HOSPITAL", -1.200, 36.850, True,
+    legal_entity_id=2, legal_entity_name="Private Hospital Trust", drug_licence_no="DL-P",
+)
+# Ownership never recorded.
+FACILITY_UNOWNED = FacilityNode(6, "FAC-U", "Facility Unowned", "DISTRICT_HOSPITAL", -1.250, 36.900, True)
 
 MEDICINE_X = MedicineInfo(1, "MED-X", "Medicine X 500 mg tablet", "pack", StorageRequirement.ROOM_TEMPERATURE, 2.0, True)
 MEDICINE_COLD = MedicineInfo(2, "MED-C", "Vaccine Y 10-dose vial", "vial", StorageRequirement.REFRIGERATED, 5.0, True)
@@ -56,7 +65,7 @@ def series(
 
 
 def network(series_list: list[SeriesState], demand: dict[tuple[int, int], float], params: EngineParameters | None = None) -> NetworkState:
-    facilities = {f.id: f for f in (FACILITY_A, FACILITY_B, FACILITY_C, FACILITY_FAR)}
+    facilities = {f.id: f for f in (FACILITY_A, FACILITY_B, FACILITY_C, FACILITY_FAR, FACILITY_PRIVATE, FACILITY_UNOWNED)}
     medicines = {m.id: m for m in (MEDICINE_X, MEDICINE_COLD)}
     return NetworkState(
         as_of=AS_OF,

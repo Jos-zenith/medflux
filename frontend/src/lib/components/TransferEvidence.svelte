@@ -3,6 +3,7 @@
 	import type { ImpactWindow, TransferCandidate } from '$lib/api/types';
 	import { fmtDate, fmtDays, fmtInt, fmtNum, fmtValue } from '$lib/format';
 	import Checks from './Checks.svelte';
+	import LegalityBadge from './LegalityBadge.svelte';
 	import RiskBadge from './RiskBadge.svelte';
 
 	interface Props {
@@ -34,6 +35,19 @@
 </script>
 
 <div class="space-y-5">
+	{#if c.legality}
+		{@const l = c.legality}
+		<section>
+			<h3 class="panel-title mb-2">Legal to execute?</h3>
+			<div class="flex flex-wrap items-start gap-x-3 gap-y-1 rounded border border-line bg-panel px-3 py-2">
+				<LegalityBadge mode={l.mode} />
+				<p class="min-w-0 flex-1 text-sm">{l.reason}.</p>
+			</div>
+			<p class="mt-1 text-xs text-ink-2">{l.detail}</p>
+		</section>
+	{/if}
+
+	{#if c.components && 'donor_surplus' in c.components}
 	<section>
 		<h3 class="panel-title mb-2">How the quantity was chosen</h3>
 		<p class="formula">quantity = min(donor surplus, {needLabel.toLowerCase()}, expiry-safe, logistics cap)</p>
@@ -59,6 +73,7 @@
 			</p>
 		{/if}
 	</section>
+	{/if}
 
 	{#if showImpact && c.recipient_impact && c.donor_impact}
 		{@const r = c.recipient_impact}

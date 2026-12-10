@@ -2,6 +2,8 @@
 
 For a recipient facility and a candidate donor (same medicine), the engine:
 
+0. checks that the transfer is legal to execute: stock moves routinely only between facilities of the same
+   legal entity (see ``app.engine.compliance``). This runs before any quantity is searched;
 1. checks catalogue compatibility, storage/cold-chain compatibility and transit time;
 2. selects eligible donor batches (never expired; enough shelf life left after transit plus the handling
    buffer), preferring batches the donor is projected to waste, then First-Expiry-First-Out;
@@ -27,6 +29,7 @@ from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 from datetime import date, timedelta
 
+from app.engine.compliance import LegalityVerdict, assess_legality
 from app.engine.logistics import TransportEstimate, estimate_transport
 from app.engine.network import BatchState, InboundSupply, NetworkState
 from app.engine.projection import Lot, Projection, horizon_to_cover, project_inventory
@@ -83,6 +86,8 @@ class TransferCandidate:
     objective: dict | None = None
     unavoidable_shortfall_units: float = 0.0
     arrival_date: date | None = None
+    # Compliance verdict for the donor/recipient pair (who owns each facility). Always set once the pair is valid.
+    legality: LegalityVerdict | None = None
     # Projections kept in memory for the simulator / closed-loop views (not serialised).
     recipient_projection_after: Projection | None = field(default=None, repr=False)
     donor_projection_after: Projection | None = field(default=None, repr=False)
@@ -112,6 +117,7 @@ class TransferCandidate:
             "objective": self.objective,
             "unavoidable_shortfall_units": round(self.unavoidable_shortfall_units, 2),
             "arrival_date": self.arrival_date.isoformat() if self.arrival_date else None,
+            "legality": self.legality.to_dict() if self.legality else None,
         }
 
     def summary(self) -> dict:
@@ -126,6 +132,7 @@ class TransferCandidate:
             "transport_cost": round(self.transport.cost, 2) if self.transport else None,
             "components": self.components,
             "rejection_reasons": self.rejection_reasons,
+            "legality_mode": self.legality.mode.value if self.legality else None,
         }
 
 
@@ -285,6 +292,21 @@ def evaluate_transfer(
 
     if donor_key == recipient_key or donor_key[1] != medicine_id:
         return reject("Donor and recipient must be different facilities holding the same medicine.")
+
+    # Legality first: a transfer that is not legal to execute is never sized, scored or proposed.
+    legality = assess_legality(donor_facility, recipient_facility, state.patient_needs, medicine_id=medicine_id)
+    candidate.legality = legality
+    checks.append(
+        ConstraintCheck(
+            "TRANSFER_LEGALITY",
+            "Legal to execute (facility ownership)",
+            legality.permits_transfer,
+            f"{legality.reason}. {legality.detail}",
+        )
+    )
+    if not legality.permits_transfer:
+        return reject(legality.reason)
+
     checks.append(
         ConstraintCheck(
             "MEDICINE_MATCH",

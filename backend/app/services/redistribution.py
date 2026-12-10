@@ -314,6 +314,7 @@ def create_proposal(
         mode=mode,
         status=TransferStatus.PENDING_APPROVAL,
         quantity=candidate.quantity,
+        legality_mode=candidate.legality.mode if candidate.legality else None,
         transit_days=candidate.transport.transit_days,
         transport_cost=Decimal(str(round(candidate.transport.cost, 2))),
         evidence={
