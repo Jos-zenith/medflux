@@ -25,7 +25,9 @@ class Settings(BaseSettings):
     refresh_token_days: int = 7
     password_hash_iterations: int = 210_000
 
-    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
+    # Browser origins allowed to call the API: local dev plus the deployed frontend. Override with
+    # MEDFLUX_CORS_ORIGINS (comma-separated, no trailing slash); that replaces this list, it does not extend it.
+    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173", "https://medflux-eight.vercel.app"]
 
     # Deterministic simulation environment
     seed: int = 20261201
